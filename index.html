@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyMoney — Download Android APK</title>
+  <meta name="description" content="Download MyMoney v1.0.0 — a lightweight, offline-first Android expense &amp; budget tracker with zero ads, built-in calculator, charts, auto backup, PDF/CSV export, and passcode lock." />
+  <meta property="og:title" content="MyMoney — Offline Expense &amp; Budget Tracker" />
+  <meta property="og:description" content="Free, ad-free, 1.8 MB signed Android APK. Track expenses, budgets, accounts, and charts completely offline." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#556B2F" />
+  <style>
+    :root {
+      --bg: #F5F3EC;
+      --surface: #FFFEFA;
+      --surface-alt: #ECE9DD;
+      --border: #E0DBCC;
+      --text: #2C2A23;
+      --muted: #6B6759;
+      --primary: #556B2F;
+      --primary-hover: #465A26;
+      --primary-soft: #E2E8D4;
+      --on-primary: #FFFEFA;
+      --income: #2E7D4F;
+      --expense: #C44D3D;
+      --shadow: 0 10px 30px rgba(44, 42, 35, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0E0F0C;
+      --surface: #181915;
+      --surface-alt: #22241D;
+      --border: #303329;
+      --text: #ECEAE2;
+      --muted: #A7A497;
+      --primary: #9CB36E;
+      --primary-hover: #B1C686;
+      --primary-soft: #2D381B;
+      --on-primary: #141A09;
+      --income: #5DC486;
+      --expense: #EC7A6A;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 18px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .brand-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-btn:hover { border-color: var(--primary); }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .app-icon {
+      width: 92px;
+      height: 92px;
+      border-radius: 22px;
+      box-shadow: 0 10px 24px rgba(85, 107, 47, 0.28);
+      margin-bottom: 18px;
+      display: block;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .tagline {
+      margin: 10px auto 18px;
+      max-width: 520px;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .pill.accent {
+      background: var(--primary-soft);
+      border-color: transparent;
+      color: var(--primary);
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-download {
+      background: var(--primary);
+      color: var(--on-primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.02rem;
+      padding: 14px 28px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(85, 107, 47, 0.25);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-download:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.94rem;
+      padding: 14px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-secondary:hover { border-color: var(--primary); }
+
+    .direct-note {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .section-title {
+      margin: 34px 0 14px;
+      font-size: 1.18rem;
+      letter-spacing: -0.015em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .badge-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .steps {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step strong { display: block; font-size: 0.95rem; }
+    .step span { font-size: 0.88rem; color: var(--muted); }
+
+    .verify-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+
+    .verify-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 10px;
+      word-break: break-all;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .copy-mini {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 38px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #2C2A23;
+      color: #FFFEFA;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand-mini">
+        <span>●</span> MyMoney Android
+      </div>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle dark mode">
+        <span id="themeIcon">🌙</span> <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+
+    <section class="hero">
+      <svg class="app-icon" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MyMoney wallet icon">
+        <path fill="#556B2F" d="M24,0h60a24,24 0 0 1 24,24v60a24,24 0 0 1 -24,24h-60a24,24 0 0 1 -24,-24v-60a24,24 0 0 1 24,-24z" />
+        <path fill="#F5F3EC" d="M28,36c0,-4.4 3.6,-8 8,-8h36c4.4,0 8,3.6 8,8v6h-44c-4.4,0 -8,3.6 -8,8v-14z" />
+        <path fill="#FFFEFA" d="M28,44h46c4.4,0 8,3.6 8,8v22c0,4.4 -3.6,8 -8,8h-38c-4.4,0 -8,-3.6 -8,-8v-30z" />
+        <path fill="#556B2F" d="M62,56h18v12h-18a6,6 0 0 1 0,-12z" />
+        <path fill="#F5F3EC" d="M67,59a3,3 0 1 0 0,6a3,3 0 1 0 0,-6z" />
+        <path fill="#2E7D4F" d="M36,54h16v4h-16zM36,62h12v4h-12z" />
+      </svg>
+
+      <h1>MyMoney — Expense &amp; Budget</h1>
+      <p class="tagline">
+        Clean, offline-first personal finance tracker for Android. Track daily spending, budgets, multiple accounts, and visual charts with zero ads and no sign-up required.
+      </p>
+
+      <div class="meta-pills">
+        <span class="pill accent">v1.0.0 Release</span>
+        <span class="pill">1.8 MB (R8 Shrunk)</span>
+        <span class="pill">Android 7.0+ (API 24–35)</span>
+        <span class="pill">100% Offline • No Ads</span>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn-download" href="./MyMoney-v1.0.0.apk" download="MyMoney-v1.0.0.apk">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Download APK (1.8 MB)
+        </a>
+        <button class="btn-secondary" id="copyLinkBtn" type="button">
+          Copy Share Link
+        </button>
+      </div>
+      <div class="direct-note">Signed release build • Package <code>com.mymoney.tracker</code> • No login required to download</div>
+    </section>
+
+    <h2 class="section-title">What’s Inside</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🧾</span> Records &amp; Daily Totals</div>
+        <p>Month switcher, account filter chips, search, inline notes directly on the homepage, daily totals per date group, and one-tap duplication.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🧮</span> Built-in Calculator</div>
+        <p>Add/Edit sheet with Expense, Income &amp; Transfer tabs, prominent Date/Time pickers, and a live arithmetic keypad (+, −, ×, ÷).</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">📊</span> Analysis Charts</div>
+        <p>Custom Canvas donut/pie breakdown, 6-month cash flow grouped bar chart, and account contribution &amp; monthly debit bars.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🎯</span> Monthly Budgets</div>
+        <p>Category spending limits with progress bars (amber at 80%, red at 100%+) and one-tap Carry Over from the previous month.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">☁️</span> Auto Backup &amp; Exports</div>
+        <p>One-tap <strong>Auto Backup Now</strong> button, scheduled Daily/Weekly WorkManager backups, JSON restore, CSV worksheets &amp; styled PDF reports.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🔒</span> Themes &amp; PIN Lock</div>
+        <p>Olive Cream, Forest Slate, Warm Amber &amp; true AMOLED Midnight themes, 4-digit salted SHA-256 passcode lock, home widget &amp; daily reminders.</p>
+      </div>
+    </div>
+
+    <h2 class="section-title">How to Install on Android</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <strong>Tap “Download APK (1.8 MB)”</strong>
+          <span>Save <code>MyMoney-v1.0.0.apk</code> to your Android phone or tablet.</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <strong>Allow installation from your browser</strong>
+          <span>Open the downloaded APK and tap <em>Settings → Allow from this source</em> if Android prompts you.</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <strong>Tap Install &amp; Open</strong>
+          <span>The app launches offline with sample accounts &amp; records so charts and budgets work immediately (clear or edit anytime in Settings).</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="verify-box">
+      <div class="verify-row">
+        <strong>APK Integrity (SHA-256 Checksum)</strong>
+        <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
+      </div>
+      <p class="mono" id="shaText">b3906d8fb0e239564c82c3ac6e477ff10e2051b1ecd6c12cd45e81198ab219ab</p>
+      <p class="direct-note" style="margin-bottom:0;">
+        Exact file size: 1,791,390 bytes • Built with Kotlin, Jetpack Compose, Room DB, DataStore &amp; WorkManager.
+      </p>
+    </div>
+
+    <footer>
+      MyMoney v1.0.0 • Offline-first • Zero ads • Data stays on your device.
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    const toggleBtn = document.getElementById('themeToggle');
+    const iconEl = document.getElementById('themeIcon');
+    const labelEl = document.getElementById('themeLabel');
+    function applyTheme(dark) {
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      iconEl.textContent = dark ? '☀️' : '🌙';
+      labelEl.textContent = dark ? 'Light' : 'Dark';
+      try { localStorage.setItem('mymoney-dl-theme', dark ? 'dark' : 'light'); } catch (_) {}
+    }
+    const savedTheme = (() => { try { return localStorage.getItem('mymoney-dl-theme'); } catch (_) { return null; } })();
+    applyTheme(savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+    toggleBtn.addEventListener('click', () => {
+      applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark');
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('Download link copied!');
+      } catch (_) {
+        showToast(window.location.href);
+      }
+    });
+
+    document.getElementById('copyHashBtn').addEventListener('click', async () => {
+      const hash = document.getElementById('shaText').textContent.trim();
+      try {
+        await navigator.clipboard.writeText(hash);
+        showToast('SHA-256 checksum copied!');
+      } catch (_) {
+        showToast('Checksum ready to copy');
+      }
+    });
+  </script>
+</body>
+</html>

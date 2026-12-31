@@ -1,9 +1,9 @@
 # MyMoney Android — Download
 
-Public download page for **MyMoney v1.11.0** (native offline-first Android expense, goals & Splitwise-style bill splitting tracker with **Auto SMS Scan & Entry + 4-step workflow**, **tap-to-view transactions & 3-dot menus**, **2-shade full-bar Goals**, **Totals in Goals & Categories**, **Notifications page**, **Profile & categorized Settings**, **top-bar QR Code Scanner**, and **unified WhatsApp-style QR & Add Friend hub**).
+Public download page for **MyMoney v1.12.0** (native offline-first Android expense, goals & Splitwise-style bill splitting tracker with **Under-ledgers (sub-categories)**, **SMS Ref/UTR transaction identification**, **Unassigned SMS exclusion & conditional Assign button**, **Bank Statement CSV import**, **Repeat Transactions**, **Goals buttons in creation areas**, and **adjustable Month / Quarter / Year / Custom periods**).
 
 - **Download Website:** https://vaskar59606.github.io/MyMoney-Download/
-- **Direct APK Link (v1.11.0):** https://vaskar59606.github.io/MyMoney-Download/MyMoney-v1.11.0.apk
-- **File Size:** 2.6 MB (`2,576,080` bytes)
+- **Direct APK Link (v1.12.0):** https://vaskar59606.github.io/MyMoney-Download/MyMoney-v1.12.0.apk
+- **File Size:** 2.6 MB (`2,608,848` bytes)
 - **Compatibility:** Android 7.0+ (API 24–35)
-- **SHA-256:** `f0b48e182654fddc548de83fbd45fdbdf985700db850d11bd874e996405f590e`
+- **SHA-256:** `e16ec63e4c4c42c084fb6cab2a68e51e38bec1e7b58b6b5651e9097336d37d38`

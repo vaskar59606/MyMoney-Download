@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyMoney — Download Android APK</title>
-  <meta name="description" content="Download MyMoney v1.22.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with optional SMS import timer, fixed legacy backup dates, old-backup reconcile exclusion, Google Login &amp; Drive bug fixes, and bidirectional P2P sync." />
-  <meta property="og:title" content="MyMoney v1.22.0 — SMS Timer, Backup Date Fix &amp; Google Login" />
-  <meta property="og:description" content="Free, ad-free, 2.69 MB signed Android APK. Adds scheduled SMS import timer, fixes old CSV backup dates, excludes old backups from reconcile, and upgrades Google Login &amp; Drive sync." />
+  <meta name="description" content="Download MyMoney v1.23.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with Best &amp; Free Full Google Login (OAuth 2.0 + Drive API v3), offline Google avatar, silent session restore, SMS import timer, and fixed legacy backup dates." />
+  <meta property="og:title" content="MyMoney v1.23.0 — Full Google Login &amp; Free Drive Sync" />
+  <meta property="og:description" content="Free, ad-free, 2.69 MB signed Android APK. $0-forever Google OAuth 2.0 login + Google Drive backup (no card/server), offline avatar, silent session restore, and revoke access." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#556B2F" />
   <style>
@@ -377,14 +377,14 @@
       </p>
 
       <div class="meta-pills">
-        <span class="pill accent">v1.22.0 Release</span>
+        <span class="pill accent">v1.23.0 Release</span>
         <span class="pill">2.69 MB (R8 Shrunk)</span>
         <span class="pill">Android 7.0+ (API 24–35)</span>
-        <span class="pill">SMS Timer • Backup Date Fix • Google Login</span>
+        <span class="pill">Full Google Login • $0 Free Drive Sync</span>
       </div>
 
       <div class="cta-row">
-        <a class="btn-download" href="./MyMoney-v1.22.0.apk" download="MyMoney-v1.22.0.apk">
+        <a class="btn-download" href="./MyMoney-v1.23.0.apk" download="MyMoney-v1.23.0.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -396,34 +396,34 @@
           Copy Share Link
         </button>
       </div>
-      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Optional SMS Import Timer + Backup Date Fix + Reconcile Exclusion + Google Login</div>
+      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Best &amp; Free Full Google Login (OAuth 2.0 + Free Drive API v3)</div>
     </section>
 
-    <h2 class="section-title">What’s New in v1.22.0</h2>
+    <h2 class="section-title">What’s New in v1.23.0</h2>
     <div class="grid">
       <div class="card">
+        <div class="card-head"><span class="badge-icon">🔐</span> Full Google Login ($0 Forever)</div>
+        <p>Uses native <strong>Android Google OAuth 2.0</strong> + <strong>Google Drive API v3</strong> (<code>drive.file</code> scope) — unlimited users, zero billing/card, and backups stored in your own free 15 GB Drive.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🖼️</span> Offline Google Avatar &amp; Silent Restore</div>
+        <p>Caches your Google profile photo locally (zero extra bloat!) and silently restores verified OAuth sessions on every app launch.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🚀</span> Continue with Google in Onboarding</div>
+        <p>New users can sign in right from the Welcome screen to auto-fill their profile name and link Drive backups, plus clear status badges &amp; <strong>Revoke Access</strong> in Edit Profile.</p>
+      </div>
+      <div class="card">
         <div class="card-head"><span class="badge-icon">⏰</span> Optional SMS Import Timer</div>
-        <p>Schedule periodic inbox sweeps in <strong>Settings → Automation → SMS Import</strong> with <strong>Off, 15 min, 1 hr, 6 hrs, 12 hrs, or Daily</strong> + clock-time picker, next-scan timestamp, and summary notifications.</p>
+        <p>Schedule periodic inbox sweeps in <strong>Settings → Automation → SMS Import</strong> with <strong>Off, 15 min, 1 hr, 6 hrs, 12 hrs, or Daily</strong> + clock-time picker and next-scan display.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">📅</span> Old Backup Date Bug Fixed</div>
-        <p>Legacy MyMoney CSV exports using a <code>TIME</code> column (e.g. <em>“Dec 31, 2026 12:51 PM”</em>), commas before time, dots/dashes, narrow spaces, ISO-8601, and epoch timestamps now keep their <strong>exact original dates</strong> instead of today’s date.</p>
+        <div class="card-head"><span class="badge-icon">📅</span> Old Backup Dates &amp; Reconcile Exclusion</div>
+        <p>Fixes legacy MyMoney CSV exports using a <code>TIME</code> column so original dates are preserved, and automatically excludes old backups from <strong>Connect / Reconcile</strong> suggestions.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🛡️</span> Old Backups Skip Reconcile</div>
-        <p>Transactions imported from old app backups/CSVs are automatically excluded from <strong>Connect / Reconcile</strong> suggestions (Room DB v8). Plus <em>“Not Same”</em> dismissals now persist across app restarts.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">👤</span> Google Login &amp; Drive Bug Fixes</div>
-        <p>Added <strong>Sign in with Google</strong> in Settings &amp; Edit Profile with a native device account picker fallback, automatic OAuth consent prompts, HTTP 401 token refresh retry, and explicit JSON MIME type on Drive uploads.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🔗</span> Connect / Reconcile Duplicates</div>
-        <p>Merge 2 duplicate imported records into 1 from Records, SMS Imports, or Edit Record while atomically preserving Ref/UTR ID, category, split link, repeat schedule, and combined notes.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🔄</span> Bidirectional P2P Sync &amp; CSV</div>
-        <p>Pulls the full relay window, auto-uploads missing/newer bills, polls active groups every 20 seconds, and fixes IST midnight day bucketing for bank statement CSV imports.</p>
+        <div class="card-head"><span class="badge-icon">🔗</span> Connect / Reconcile &amp; P2P Sync</div>
+        <p>Merge duplicate imported transactions into 1 while keeping Ref/UTR IDs &amp; notes, plus free E2E-encrypted bidirectional P2P Split sync via <code>ntfy.sh</code>.</p>
       </div>
     </div>
 
@@ -433,7 +433,7 @@
         <div class="step-num">1</div>
         <div>
           <strong>Tap “Download APK (2.69 MB)”</strong>
-          <span>Save <code>MyMoney-v1.22.0.apk</code> to your Android phone or tablet.</span>
+          <span>Save <code>MyMoney-v1.23.0.apk</code> to your Android phone or tablet.</span>
         </div>
       </div>
       <div class="step">
@@ -447,7 +447,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Tap Install &amp; Open</strong>
-          <span>Upgrades seamlessly over v1.0.0–v1.21.0 (Room DB migrates cleanly to v8) keeping all your accounts, transactions, and settings intact.</span>
+          <span>Upgrades seamlessly over v1.0.0–v1.22.0 keeping all your accounts, transactions, and settings intact.</span>
         </div>
       </div>
     </div>
@@ -457,14 +457,14 @@
         <strong>APK Integrity (SHA-256 Checksum)</strong>
         <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
       </div>
-      <p class="mono" id="shaText">50ddce4ad6aa1e2bf56e297d750823a847789fd69f264552d83e4d20a89befce</p>
+      <p class="mono" id="shaText">16760de8e9ecf87b19f51b1895a664ce564eae780076183e1560d7402ba2b0d2</p>
       <p class="direct-note" style="margin-bottom:0;">
-        Exact file size: 2,690,768 bytes • Built with Kotlin, Jetpack Compose, Room DB v8, DataStore &amp; WorkManager.
+        Exact file size: 2,690,772 bytes • Built with Kotlin, Jetpack Compose, Room DB v8, DataStore &amp; WorkManager.
       </p>
     </div>
 
     <footer>
-      MyMoney v1.22.0 • Clean start • Zero ads • Optional SMS Import Timer, Backup Date Fix, Reconcile Exclusion &amp; Google Login Fixes.
+      MyMoney v1.23.0 • Clean start • Zero ads • Full Google Login (OAuth 2.0 + Free Drive Sync).
     </footer>
   </div>
 

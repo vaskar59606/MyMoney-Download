@@ -1,9 +1,9 @@
 # MyMoney Android — Download
 
-Public download page for **MyMoney v1.22.0** (native offline-first Android expense, goals & Splitwise-style bill splitting tracker with **optional scheduled SMS import timer**, **fixed legacy CSV backup date parsing (supports `TIME` column & all date formats)**, **old-backup reconcile exclusion**, **Google Login & Drive bug fixes**, **Connect / Reconcile duplicate transactions**, and **bidirectional P2P sync**).
+Public download page for **MyMoney v1.23.0** (native offline-first Android expense, goals & Splitwise-style bill splitting tracker with **Full Google Login (OAuth 2.0 + \$0-forever Drive API v3 backup)**, **offline Google profile avatar**, **silent session restore & revoke access**, **optional scheduled SMS import timer**, **fixed legacy CSV backup dates**, and **old-backup reconcile exclusion**).
 
 - **Download Website:** https://vaskar59606.github.io/MyMoney-Download/
-- **Direct APK Link (v1.22.0):** https://vaskar59606.github.io/MyMoney-Download/MyMoney-v1.22.0.apk
-- **File Size:** 2.69 MB (`2,690,768` bytes)
+- **Direct APK Link (v1.23.0):** https://vaskar59606.github.io/MyMoney-Download/MyMoney-v1.23.0.apk
+- **File Size:** 2.69 MB (`2,690,772` bytes)
 - **Compatibility:** Android 7.0+ (API 24–35)
-- **SHA-256:** `50ddce4ad6aa1e2bf56e297d750823a847789fd69f264552d83e4d20a89befce`
+- **SHA-256:** `16760de8e9ecf87b19f51b1895a664ce564eae780076183e1560d7402ba2b0d2`

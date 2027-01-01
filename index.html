@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyMoney — Download Android APK</title>
-  <meta name="description" content="Download MyMoney v1.14.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with clean drop-down New Record form, Repeat &amp; Split popup dialogs, Account Under-Ledgers (Bank, Credit Card &amp; custom types), Category Under-ledgers, SMS Ref/UTR IDs, Bank CSV import, and adjustable periods." />
-  <meta property="og:title" content="MyMoney v1.14.0 — Expense, Goals &amp; Account Ledgers" />
-  <meta property="og:description" content="Free, ad-free, 2.6 MB signed Android APK. Drop-down New Record form, Repeat &amp; Split popups, grouped Bank &amp; Credit Card ledgers with custom types, SMS Ref IDs &amp; Bank CSV." />
+  <meta name="description" content="Download MyMoney v1.15.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with bidirectional E2E P2P sync, live 20s auto-poll, persisted UPI deduplication, drop-down New Record form, Account Under-Ledgers, SMS Ref/UTR IDs, and Bank CSV import." />
+  <meta property="og:title" content="MyMoney v1.15.0 — Reliable P2P Sync, Goals &amp; Ledgers" />
+  <meta property="og:description" content="Free, ad-free, 2.6 MB signed Android APK. Bidirectional P2P sync with auto-retry, persisted UPI req/res dedup, live 20s polling, drop-down form &amp; Bank CSV." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#556B2F" />
   <style>
@@ -377,14 +377,14 @@
       </p>
 
       <div class="meta-pills">
-        <span class="pill accent">v1.14.0 Release</span>
+        <span class="pill accent">v1.15.0 Release</span>
         <span class="pill">2.6 MB (R8 Shrunk)</span>
         <span class="pill">Android 7.0+ (API 24–35)</span>
-        <span class="pill">Drop-Down Form • Popups • Ledgers</span>
+        <span class="pill">Reliable P2P Sync • UPI • Ledgers</span>
       </div>
 
       <div class="cta-row">
-        <a class="btn-download" href="./MyMoney-v1.14.0.apk" download="MyMoney-v1.14.0.apk">
+        <a class="btn-download" href="./MyMoney-v1.15.0.apk" download="MyMoney-v1.15.0.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -396,34 +396,34 @@
           Copy Share Link
         </button>
       </div>
-      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Drop-Down New Record Form, Repeat &amp; Split Popups, Account Under-Ledgers &amp; Bank CSV</div>
+      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Bidirectional E2E P2P Sync, Live Auto-Poll, Persisted UPI Dedup &amp; Drop-Down Form</div>
     </section>
 
-    <h2 class="section-title">What’s New in v1.14.0</h2>
+    <h2 class="section-title">What’s New in v1.15.0</h2>
     <div class="grid">
       <div class="card">
-        <div class="card-head"><span class="badge-icon">📋</span> Drop-Down New Record Form</div>
-        <p>Every multiple-choice selector — <strong>Account</strong>, <strong>To Account</strong>, <strong>Ledger</strong>, <strong>Under-ledger</strong>, <strong>Split Group</strong>, and <strong>Paid by</strong> — is now a compact, clean drop-down list.</p>
+        <div class="card-head"><span class="badge-icon">🔄</span> Bidirectional P2P Sync &amp; Auto-Retry</div>
+        <p>Sync now pulls the full cached relay window (eliminating skipped messages from clock skew) and automatically uploads any offline, edited, or deleted local bills missing on the relay.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🔁</span> Repeat &amp; Split Popups</div>
-        <p><strong>Repeat</strong> and <strong>Split</strong> are now crisp action buttons that open popup dialogs, keeping the keypad and amount front-and-center while logging records.</p>
+        <div class="card-head"><span class="badge-icon">⚡</span> Live 20s Auto-Poll &amp; Quiet Overview Sync</div>
+        <p>Opening a P2P group automatically checks for updates every 20 seconds, and opening the Split tab quietly syncs all enabled groups in the background.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🏦</span> Account Under-Ledgers &amp; Custom Types</div>
-        <p>Accounts are grouped under parent types — <strong>Bank</strong>, <strong>Credit Card</strong> &amp; more — with group totals, collapse/expand, and <strong>+ New Type</strong> to create custom groups anytime.</p>
+        <div class="card-head"><span class="badge-icon">💸</span> Reliable UPI Request &amp; Reply Routing</div>
+        <p>Sent <code>UPI_REQ</code> and seen <code>UPI_RES</code> IDs now persist across app restarts so your own requests never pop up back to you, and pasted UPI commands route properly instead of showing an error.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🗂️</span> Category Under-Ledgers</div>
-        <p>Every category supports nested <strong>under-ledgers</strong> with rolled-up parent totals, drop-down selection, and parent filtering that includes children.</p>
+        <div class="card-head"><span class="badge-icon">🚨</span> Clear Sync Error Reporting</div>
+        <p>Send/sync failures are no longer silently hidden — you get a toast immediately plus a tap-to-retry banner inside the group header and P2P Sync dialog, including HTTP 429 rate-limit messages.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🧾</span> SMS Ref ID &amp; Bank CSV Import</div>
-        <p>Detects repeat payments at the same shop via bank/UPI <strong>Ref / UTR IDs</strong>, excludes unassigned SMS behind a conditional Assign button, and imports HDFC/ICICI/SBI/Axis/Kotak CSVs.</p>
+        <div class="card-head"><span class="badge-icon">📋</span> Drop-Down Form &amp; Account Ledgers</div>
+        <p>Includes compact drop-down selectors, Repeat &amp; Split popup dialogs, grouped <strong>Bank</strong> &amp; <strong>Credit Card</strong> accounts with custom types, and nested Category under-ledgers.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">📅</span> Adjustable Periods &amp; Goals</div>
-        <p>Switch Records, Analysis, and Goals between <strong>Month, Quarter, Year,</strong> and <strong>Custom date ranges</strong>, plus inline <strong>+ Set Goal / Edit Goal</strong> popups.</p>
+        <div class="card-head"><span class="badge-icon">🧾</span> SMS Ref IDs, CSV Import &amp; Goals</div>
+        <p>Detects repeat shop payments via bank/UPI <strong>Ref / UTR IDs</strong>, imports HDFC/ICICI/SBI/Axis/Kotak CSVs, and lets you adjust periods across <strong>Month, Quarter, Year &amp; Custom</strong> ranges.</p>
       </div>
     </div>
 
@@ -433,7 +433,7 @@
         <div class="step-num">1</div>
         <div>
           <strong>Tap “Download APK (2.6 MB)”</strong>
-          <span>Save <code>MyMoney-v1.14.0.apk</code> to your Android phone or tablet.</span>
+          <span>Save <code>MyMoney-v1.15.0.apk</code> to your Android phone or tablet.</span>
         </div>
       </div>
       <div class="step">
@@ -447,7 +447,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Tap Install &amp; Open</strong>
-          <span>Upgrades seamlessly over v1.0.0–v1.13.0 keeping all your existing accounts, transactions, and settings intact.</span>
+          <span>Upgrades seamlessly over v1.0.0–v1.14.0 keeping all your existing accounts, transactions, and settings intact.</span>
         </div>
       </div>
     </div>
@@ -457,14 +457,14 @@
         <strong>APK Integrity (SHA-256 Checksum)</strong>
         <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
       </div>
-      <p class="mono" id="shaText">bb81b87a5b83647b1b7220d6945d8527aab022e8e9c0bdc52252c174fcb423ee</p>
+      <p class="mono" id="shaText">48fdaaccd20b1e677b7aaabb6e2cda0282f98c046c15157b9ec9517645c93be5</p>
       <p class="direct-note" style="margin-bottom:0;">
-        Exact file size: 2,625,232 bytes • Built with Kotlin, Jetpack Compose, Room DB v6, DataStore &amp; WorkManager.
+        Exact file size: 2,641,616 bytes • Built with Kotlin, Jetpack Compose, Room DB v6, DataStore &amp; WorkManager.
       </p>
     </div>
 
     <footer>
-      MyMoney v1.14.0 • Clean start • Zero ads • Drop-Down Form, Repeat &amp; Split Popups, Account Ledgers &amp; Bank CSV.
+      MyMoney v1.15.0 • Clean start • Zero ads • Bidirectional P2P Sync, Live Auto-Poll, Persisted UPI Dedup &amp; Drop-Down Form.
     </footer>
   </div>
 

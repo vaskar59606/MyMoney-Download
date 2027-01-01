@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyMoney — Download Android APK</title>
-  <meta name="description" content="Download MyMoney v1.18.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with strict multi-layer SMS duplicate protection, 1-tap SMS Import ON/OFF switches, Assign SMS directly in the New Record form, mode-aware top bar SMS button, bidirectional E2E P2P sync, Account Under-Ledgers, and Bank CSV import." />
-  <meta property="og:title" content="MyMoney v1.18.0 — Strict SMS Dedup &amp; Form Assign" />
-  <meta property="og:description" content="Free, ad-free, 2.6 MB signed Android APK. Stops duplicate SMS imports across Room DB, Ref/UTR IDs &amp; carrier retries, plus 1-tap SMS Import toggle &amp; bidirectional P2P sync." />
+  <meta name="description" content="Download MyMoney v1.19.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with Account Details (Account No., IFSC Code, Branch, Limit, Due/EMI Date) for Bank, Credit Card &amp; Loan, 1-tap Copy, strict SMS duplicate protection, and bidirectional P2P sync." />
+  <meta property="og:title" content="MyMoney v1.19.0 — Account Details, Loan &amp; SMS Dedup" />
+  <meta property="og:description" content="Free, ad-free, 2.6 MB signed Android APK. Store &amp; copy Account No., IFSC, Credit Limit, Due Date &amp; Loan EMI details, plus smart SMS matching &amp; strict dedup." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#556B2F" />
   <style>
@@ -377,14 +377,14 @@
       </p>
 
       <div class="meta-pills">
-        <span class="pill accent">v1.18.0 Release</span>
+        <span class="pill accent">v1.19.0 Release</span>
         <span class="pill">2.6 MB (R8 Shrunk)</span>
         <span class="pill">Android 7.0+ (API 24–35)</span>
-        <span class="pill">Strict SMS Dedup • Form Assign • P2P</span>
+        <span class="pill">Account Details • Loan • SMS Dedup</span>
       </div>
 
       <div class="cta-row">
-        <a class="btn-download" href="./MyMoney-v1.18.0.apk" download="MyMoney-v1.18.0.apk">
+        <a class="btn-download" href="./MyMoney-v1.19.0.apk" download="MyMoney-v1.19.0.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -396,34 +396,34 @@
           Copy Share Link
         </button>
       </div>
-      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Strict Multi-Layer SMS Duplicate Protection, 1-Tap SMS Toggle &amp; Form Assign</div>
+      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Type-Aware Account Details (A/c No., IFSC, Card &amp; Loan), 1-Tap Copy &amp; SMS Last-4 Matching</div>
     </section>
 
-    <h2 class="section-title">What’s New in v1.18.0</h2>
+    <h2 class="section-title">What’s New in v1.19.0</h2>
     <div class="grid">
       <div class="card">
+        <div class="card-head"><span class="badge-icon">🏦</span> Account Details (Bank, Loan &amp; Card)</div>
+        <p>Store <strong>Account No.</strong>, <strong>IFSC Code</strong>, <strong>Branch / Issuer</strong>, <strong>Holder Name</strong>, <strong>Credit Limit / Loan Amount</strong>, <strong>Due / EMI Date</strong>, and notes — fields adapt automatically to each account type.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">📋</span> 1-Tap Copy &amp; Masked Summary</div>
+        <p>Tap <strong>3-dot menu → Account details</strong> to view and copy any field (or Copy All). Account cards show a clean masked summary like <code>A/c ••••4321 • HDFC0001234</code>.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🏠</span> Built-In Loan Account Group</div>
+        <p>Added <strong>Loan</strong> as a built-in account group alongside <strong>Bank</strong>, <strong>Credit Card</strong>, <strong>Savings</strong>, <strong>Cash</strong>, <strong>Digital Wallet</strong>, and your custom types.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🎯</span> Smarter SMS Account Matching</div>
+        <p>Incoming SMS alerts mentioning the last 4 digits of a bank or card now match your saved <strong>Account Number</strong> automatically, even if the account has a custom name.</p>
+      </div>
+      <div class="card">
         <div class="card-head"><span class="badge-icon">🛡️</span> Strict SMS Duplicate Protection</div>
-        <p>Checks <strong>seen fingerprints (1,500 kept)</strong>, <strong>Room DB Ref/UTR IDs</strong>, and the <strong>pending queue</strong> before importing or approving — plus a mutex preventing dual-SIM / concurrent scan races.</p>
+        <p>Checks 1,500 seen fingerprints, Room DB Ref/UTR IDs, pending queue, and carrier retries with a race-proof mutex — plus 1-tap SMS Import toggle &amp; New Record form assignment.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🔎</span> Smarter Ref ID &amp; Merchant Parsing</div>
-        <p>Extracts Ref IDs from <code>Ref No.</code>, <code>UPI:</code>, and <code>IMPS/P2A/</code> formats, stops merchant names before trailing clauses like <em>on Card XX1234</em>, and keeps distinct Ref IDs at the same shop separate.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🔘</span> Direct SMS Import ON/OFF Toggle</div>
-        <p>Turn <strong>SMS Import</strong> on or off right on the Settings card header (no expand needed) or inside the <strong>SMS Imports</strong> popup. Turning it off hides the top bar button immediately.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">📝</span> Assign SMS in New Record Form</div>
-        <p>Tapping <strong>Assign</strong> on any pending, unassigned, or imported SMS opens the full <strong>New Record form</strong> pre-filled with amount, note, date, Ref ID, and matched account &amp; category.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🔄</span> Bidirectional P2P Sync &amp; Auto-Poll</div>
-        <p>Pulls the full relay window, auto-uploads missing or newer local bills, polls active groups every 20 seconds, and shows clear tap-to-retry error banners.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">📋</span> Drop-Down Form, Ledgers &amp; CSV</div>
-        <p>Compact drop-down selectors, Repeat &amp; Split popups, grouped <strong>Bank</strong> &amp; <strong>Credit Card</strong> accounts with custom types, Bank CSV import, and adjustable periods.</p>
+        <div class="card-head"><span class="badge-icon">🔄</span> Bidirectional P2P Sync &amp; CSV</div>
+        <p>Pulls the full relay window, auto-uploads missing/newer bills, polls active groups every 20 seconds, and imports HDFC/ICICI/SBI/Axis/Kotak bank statement CSVs.</p>
       </div>
     </div>
 
@@ -433,7 +433,7 @@
         <div class="step-num">1</div>
         <div>
           <strong>Tap “Download APK (2.6 MB)”</strong>
-          <span>Save <code>MyMoney-v1.18.0.apk</code> to your Android phone or tablet.</span>
+          <span>Save <code>MyMoney-v1.19.0.apk</code> to your Android phone or tablet.</span>
         </div>
       </div>
       <div class="step">
@@ -447,7 +447,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Tap Install &amp; Open</strong>
-          <span>Upgrades seamlessly over v1.0.0–v1.17.0 keeping all your existing accounts, transactions, and settings intact.</span>
+          <span>Upgrades seamlessly over v1.0.0–v1.18.0 (Room DB v6→v7 migration keeps all your existing accounts, transactions, and settings intact).</span>
         </div>
       </div>
     </div>
@@ -457,14 +457,14 @@
         <strong>APK Integrity (SHA-256 Checksum)</strong>
         <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
       </div>
-      <p class="mono" id="shaText">b4e601d015ad38c5f1428ab4bc4c3af85795e03f1e4b57710872bd252e8a6f2a</p>
+      <p class="mono" id="shaText">a1387d9d97f82c55958670d17d10c24c92e4d70086df493d9db0de75f8c05239</p>
       <p class="direct-note" style="margin-bottom:0;">
-        Exact file size: 2,641,616 bytes • Built with Kotlin, Jetpack Compose, Room DB v6, DataStore &amp; WorkManager.
+        Exact file size: 2,658,000 bytes • Built with Kotlin, Jetpack Compose, Room DB v7, DataStore &amp; WorkManager.
       </p>
     </div>
 
     <footer>
-      MyMoney v1.18.0 • Clean start • Zero ads • Strict SMS Duplicate Protection, SMS Import Toggle &amp; Form Assign.
+      MyMoney v1.19.0 • Clean start • Zero ads • Account Details (A/c No., IFSC, Card &amp; Loan), Strict SMS Dedup &amp; Bidirectional P2P Sync.
     </footer>
   </div>
 

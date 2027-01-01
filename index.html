@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyMoney — Download Android APK</title>
-  <meta name="description" content="Download MyMoney v1.21.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with Connect / Reconcile duplicate transaction merging, accurate SMS import checking Assign &amp; Transactions directly, Account Details, and bidirectional P2P sync." />
-  <meta property="og:title" content="MyMoney v1.21.0 — Connect &amp; Reconcile Duplicate Transactions" />
-  <meta property="og:description" content="Free, ad-free, 2.67 MB signed Android APK. Merge duplicate imported transactions into 1 with one tap while preserving notes, category, split links &amp; Ref/UTR ID." />
+  <meta name="description" content="Download MyMoney v1.22.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with optional SMS import timer, fixed legacy backup dates, old-backup reconcile exclusion, Google Login &amp; Drive bug fixes, and bidirectional P2P sync." />
+  <meta property="og:title" content="MyMoney v1.22.0 — SMS Timer, Backup Date Fix &amp; Google Login" />
+  <meta property="og:description" content="Free, ad-free, 2.69 MB signed Android APK. Adds scheduled SMS import timer, fixes old CSV backup dates, excludes old backups from reconcile, and upgrades Google Login &amp; Drive sync." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#556B2F" />
   <style>
@@ -377,53 +377,53 @@
       </p>
 
       <div class="meta-pills">
-        <span class="pill accent">v1.21.0 Release</span>
-        <span class="pill">2.67 MB (R8 Shrunk)</span>
+        <span class="pill accent">v1.22.0 Release</span>
+        <span class="pill">2.69 MB (R8 Shrunk)</span>
         <span class="pill">Android 7.0+ (API 24–35)</span>
-        <span class="pill">Connect / Reconcile • Complete SMS Import</span>
+        <span class="pill">SMS Timer • Backup Date Fix • Google Login</span>
       </div>
 
       <div class="cta-row">
-        <a class="btn-download" href="./MyMoney-v1.21.0.apk" download="MyMoney-v1.21.0.apk">
+        <a class="btn-download" href="./MyMoney-v1.22.0.apk" download="MyMoney-v1.22.0.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Download APK (2.67 MB)
+          Download APK (2.69 MB)
         </a>
         <button class="btn-secondary" id="copyLinkBtn" type="button">
           Copy Share Link
         </button>
       </div>
-      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Connect / Reconcile Duplicate Transactions + Complete SMS Import &amp; Account Details</div>
+      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Optional SMS Import Timer + Backup Date Fix + Reconcile Exclusion + Google Login</div>
     </section>
 
-    <h2 class="section-title">What’s New in v1.21.0</h2>
+    <h2 class="section-title">What’s New in v1.22.0</h2>
     <div class="grid">
       <div class="card">
+        <div class="card-head"><span class="badge-icon">⏰</span> Optional SMS Import Timer</div>
+        <p>Schedule periodic inbox sweeps in <strong>Settings → Automation → SMS Import</strong> with <strong>Off, 15 min, 1 hr, 6 hrs, 12 hrs, or Daily</strong> + clock-time picker, next-scan timestamp, and summary notifications.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">📅</span> Old Backup Date Bug Fixed</div>
+        <p>Legacy MyMoney CSV exports using a <code>TIME</code> column (e.g. <em>“Dec 31, 2026 12:51 PM”</em>), commas before time, dots/dashes, narrow spaces, ISO-8601, and epoch timestamps now keep their <strong>exact original dates</strong> instead of today’s date.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🛡️</span> Old Backups Skip Reconcile</div>
+        <p>Transactions imported from old app backups/CSVs are automatically excluded from <strong>Connect / Reconcile</strong> suggestions (Room DB v8). Plus <em>“Not Same”</em> dismissals now persist across app restarts.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">👤</span> Google Login &amp; Drive Bug Fixes</div>
+        <p>Added <strong>Sign in with Google</strong> in Settings &amp; Edit Profile with a native device account picker fallback, automatic OAuth consent prompts, HTTP 401 token refresh retry, and explicit JSON MIME type on Drive uploads.</p>
+      </div>
+      <div class="card">
         <div class="card-head"><span class="badge-icon">🔗</span> Connect / Reconcile Duplicates</div>
-        <p>When 2 imported entries are actually 1 real payment (dual SMS alerts, SMS + CSV, or SMS + manual), tap <strong>Reconcile</strong> on Records, inside <strong>SMS Imports</strong>, or the Link icon in <strong>Edit Record</strong> to merge them into 1.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🧠</span> Smart Pair Detection</div>
-        <p>Automatically spots matching <strong>Ref/UTR IDs</strong>, close timestamps (≤15 min), matching notes/merchants, and SMS overlaps within 48 hrs — while never pairing entries with distinct Ref/UTR IDs.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">✨</span> Zero Data Loss on Merge</div>
-        <p>Pick which record to <strong>Keep</strong> and tap <strong>Connect</strong>. Atomically preserves Ref/UTR ID, category, split link, repeat schedule, transfer account, earlier timestamp, and combines notes without losing anything.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">✅</span> Checks Assign &amp; Transactions First</div>
-        <p>Before importing any SMS, MyMoney checks your actual <strong>Assign (pending) queue</strong> and <strong>Transactions (Room DB)</strong> directly with a 250-item queue and SBI/UPI no-symbol parsing.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🏦</span> Account Details (Bank, Loan &amp; Card)</div>
-        <p>Store and 1-tap copy <strong>Account No.</strong>, <strong>IFSC Code</strong>, <strong>Branch / Issuer</strong>, <strong>Credit Limit / Loan Amount</strong>, and <strong>Due / EMI Date</strong> under every account type.</p>
+        <p>Merge 2 duplicate imported records into 1 from Records, SMS Imports, or Edit Record while atomically preserving Ref/UTR ID, category, split link, repeat schedule, and combined notes.</p>
       </div>
       <div class="card">
         <div class="card-head"><span class="badge-icon">🔄</span> Bidirectional P2P Sync &amp; CSV</div>
-        <p>Pulls the full relay window, auto-uploads missing/newer bills, polls active groups every 20 seconds, and imports HDFC/ICICI/SBI/Axis/Kotak bank statement CSVs.</p>
+        <p>Pulls the full relay window, auto-uploads missing/newer bills, polls active groups every 20 seconds, and fixes IST midnight day bucketing for bank statement CSV imports.</p>
       </div>
     </div>
 
@@ -432,8 +432,8 @@
       <div class="step">
         <div class="step-num">1</div>
         <div>
-          <strong>Tap “Download APK (2.67 MB)”</strong>
-          <span>Save <code>MyMoney-v1.21.0.apk</code> to your Android phone or tablet.</span>
+          <strong>Tap “Download APK (2.69 MB)”</strong>
+          <span>Save <code>MyMoney-v1.22.0.apk</code> to your Android phone or tablet.</span>
         </div>
       </div>
       <div class="step">
@@ -447,7 +447,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Tap Install &amp; Open</strong>
-          <span>Upgrades seamlessly over v1.0.0–v1.20.0 keeping all your existing accounts, transactions, and settings intact.</span>
+          <span>Upgrades seamlessly over v1.0.0–v1.21.0 (Room DB migrates cleanly to v8) keeping all your accounts, transactions, and settings intact.</span>
         </div>
       </div>
     </div>
@@ -457,14 +457,14 @@
         <strong>APK Integrity (SHA-256 Checksum)</strong>
         <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
       </div>
-      <p class="mono" id="shaText">78fcc6870bfc5c5e9b6c75f0f2a7af741567a0555220a275941c7018893882d6</p>
+      <p class="mono" id="shaText">50ddce4ad6aa1e2bf56e297d750823a847789fd69f264552d83e4d20a89befce</p>
       <p class="direct-note" style="margin-bottom:0;">
-        Exact file size: 2,674,384 bytes • Built with Kotlin, Jetpack Compose, Room DB v7, DataStore &amp; WorkManager.
+        Exact file size: 2,690,768 bytes • Built with Kotlin, Jetpack Compose, Room DB v8, DataStore &amp; WorkManager.
       </p>
     </div>
 
     <footer>
-      MyMoney v1.21.0 • Clean start • Zero ads • Connect &amp; Reconcile Duplicate Transactions, Complete SMS Import &amp; Account Details.
+      MyMoney v1.22.0 • Clean start • Zero ads • Optional SMS Import Timer, Backup Date Fix, Reconcile Exclusion &amp; Google Login Fixes.
     </footer>
   </div>
 

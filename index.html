@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyMoney — Download Android APK</title>
-  <meta name="description" content="Download MyMoney v1.20.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with accurate SMS import checking Assign &amp; Transactions directly, SBI/UPI no-symbol parsing, Account Details (A/c No., IFSC, Card &amp; Loan), and bidirectional P2P sync." />
-  <meta property="og:title" content="MyMoney v1.20.0 — Complete SMS Import &amp; Account Details" />
-  <meta property="og:description" content="Free, ad-free, 2.6 MB signed Android APK. Checks Assign queue &amp; Transactions before every SMS import, catches SBI/UPI no-symbol alerts, and keeps zero duplicates." />
+  <meta name="description" content="Download MyMoney v1.21.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with Connect / Reconcile duplicate transaction merging, accurate SMS import checking Assign &amp; Transactions directly, Account Details, and bidirectional P2P sync." />
+  <meta property="og:title" content="MyMoney v1.21.0 — Connect &amp; Reconcile Duplicate Transactions" />
+  <meta property="og:description" content="Free, ad-free, 2.67 MB signed Android APK. Merge duplicate imported transactions into 1 with one tap while preserving notes, category, split links &amp; Ref/UTR ID." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#556B2F" />
   <style>
@@ -377,49 +377,49 @@
       </p>
 
       <div class="meta-pills">
-        <span class="pill accent">v1.20.0 Release</span>
-        <span class="pill">2.6 MB (R8 Shrunk)</span>
+        <span class="pill accent">v1.21.0 Release</span>
+        <span class="pill">2.67 MB (R8 Shrunk)</span>
         <span class="pill">Android 7.0+ (API 24–35)</span>
-        <span class="pill">Complete SMS Import • Account Details</span>
+        <span class="pill">Connect / Reconcile • Complete SMS Import</span>
       </div>
 
       <div class="cta-row">
-        <a class="btn-download" href="./MyMoney-v1.20.0.apk" download="MyMoney-v1.20.0.apk">
+        <a class="btn-download" href="./MyMoney-v1.21.0.apk" download="MyMoney-v1.21.0.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Download APK (2.6 MB)
+          Download APK (2.67 MB)
         </a>
         <button class="btn-secondary" id="copyLinkBtn" type="button">
           Copy Share Link
         </button>
       </div>
-      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Checks Assign Queue &amp; Transactions Before Every SMS Import + SBI/UPI Parsing</div>
+      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Connect / Reconcile Duplicate Transactions + Complete SMS Import &amp; Account Details</div>
     </section>
 
-    <h2 class="section-title">What’s New in v1.20.0</h2>
+    <h2 class="section-title">What’s New in v1.21.0</h2>
     <div class="grid">
       <div class="card">
+        <div class="card-head"><span class="badge-icon">🔗</span> Connect / Reconcile Duplicates</div>
+        <p>When 2 imported entries are actually 1 real payment (dual SMS alerts, SMS + CSV, or SMS + manual), tap <strong>Reconcile</strong> on Records, inside <strong>SMS Imports</strong>, or the Link icon in <strong>Edit Record</strong> to merge them into 1.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">🧠</span> Smart Pair Detection</div>
+        <p>Automatically spots matching <strong>Ref/UTR IDs</strong>, close timestamps (≤15 min), matching notes/merchants, and SMS overlaps within 48 hrs — while never pairing entries with distinct Ref/UTR IDs.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge-icon">✨</span> Zero Data Loss on Merge</div>
+        <p>Pick which record to <strong>Keep</strong> and tap <strong>Connect</strong>. Atomically preserves Ref/UTR ID, category, split link, repeat schedule, transfer account, earlier timestamp, and combines notes without losing anything.</p>
+      </div>
+      <div class="card">
         <div class="card-head"><span class="badge-icon">✅</span> Checks Assign &amp; Transactions First</div>
-        <p>Before importing any SMS, MyMoney checks your actual <strong>Assign (pending) queue</strong> and <strong>Transactions (Room DB)</strong> directly — stale history lists no longer block missing transactions.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">📨</span> SBI / UPI No-Symbol SMS Parsing</div>
-        <p>Now catches alerts without <code>Rs.</code>/<code>INR</code>/<code>₹</code> like <em>“debited by 500.0 ... trf to SWIGGY”</em>, plus <strong>ATM withdrawal</strong>, <code>recd</code>, and real debits containing promo words.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">📦</span> Bigger Queue &amp; Smart Dismiss</div>
-        <p>Raised pending queue capacity from <strong>60 → 250</strong> so busy 30-day inboxes aren’t truncated. Only manually dismissed items stay suppressed; saving in the New Record form tracks via Room DB.</p>
+        <p>Before importing any SMS, MyMoney checks your actual <strong>Assign (pending) queue</strong> and <strong>Transactions (Room DB)</strong> directly with a 250-item queue and SBI/UPI no-symbol parsing.</p>
       </div>
       <div class="card">
         <div class="card-head"><span class="badge-icon">🏦</span> Account Details (Bank, Loan &amp; Card)</div>
         <p>Store and 1-tap copy <strong>Account No.</strong>, <strong>IFSC Code</strong>, <strong>Branch / Issuer</strong>, <strong>Credit Limit / Loan Amount</strong>, and <strong>Due / EMI Date</strong> under every account type.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="badge-icon">🛡️</span> Zero Duplicates Even If Renamed</div>
-        <p>Detects already-imported SMS by <strong>Ref/UTR ID</strong>, <strong>exact timestamp</strong> (even if you edited the note), <strong>carrier retries</strong>, and <strong>dual alerts</strong> while keeping distinct payments separate.</p>
       </div>
       <div class="card">
         <div class="card-head"><span class="badge-icon">🔄</span> Bidirectional P2P Sync &amp; CSV</div>
@@ -432,8 +432,8 @@
       <div class="step">
         <div class="step-num">1</div>
         <div>
-          <strong>Tap “Download APK (2.6 MB)”</strong>
-          <span>Save <code>MyMoney-v1.20.0.apk</code> to your Android phone or tablet.</span>
+          <strong>Tap “Download APK (2.67 MB)”</strong>
+          <span>Save <code>MyMoney-v1.21.0.apk</code> to your Android phone or tablet.</span>
         </div>
       </div>
       <div class="step">
@@ -447,7 +447,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Tap Install &amp; Open</strong>
-          <span>Upgrades seamlessly over v1.0.0–v1.19.0 keeping all your existing accounts, transactions, and settings intact.</span>
+          <span>Upgrades seamlessly over v1.0.0–v1.20.0 keeping all your existing accounts, transactions, and settings intact.</span>
         </div>
       </div>
     </div>
@@ -457,14 +457,14 @@
         <strong>APK Integrity (SHA-256 Checksum)</strong>
         <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
       </div>
-      <p class="mono" id="shaText">db4e5ffa4c67955d1b0f6982d0d3f0a5bbb8344d72f3d47ec108a63d6da038ab</p>
+      <p class="mono" id="shaText">78fcc6870bfc5c5e9b6c75f0f2a7af741567a0555220a275941c7018893882d6</p>
       <p class="direct-note" style="margin-bottom:0;">
-        Exact file size: 2,658,000 bytes • Built with Kotlin, Jetpack Compose, Room DB v7, DataStore &amp; WorkManager.
+        Exact file size: 2,674,384 bytes • Built with Kotlin, Jetpack Compose, Room DB v7, DataStore &amp; WorkManager.
       </p>
     </div>
 
     <footer>
-      MyMoney v1.20.0 • Clean start • Zero ads • Complete SMS Import (Checks Assign &amp; Transactions), Account Details &amp; Bidirectional P2P Sync.
+      MyMoney v1.21.0 • Clean start • Zero ads • Connect &amp; Reconcile Duplicate Transactions, Complete SMS Import &amp; Account Details.
     </footer>
   </div>
 

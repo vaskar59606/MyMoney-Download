@@ -25,7 +25,8 @@
     syncKey: C.crypto.genKey(),
     relayUrl: RELAY,
     deviceName: "RupeeQuill Android",
-    google: { clientId: DEFAULT_WEB_CLIENT_ID, email: "", name: "", picture: "", token: "", tokenExp: 0 },
+    google: { clientId: DEFAULT_WEB_CLIENT_ID, email: "", name: "", picture: "", sub: "", token: "", tokenExp: 0, autoSync: true, lastSyncedFile: "", tokenExpired: false },
+    localUpdatedAtMillis: 0,
     prefs: {
       palette: "olive_cream",
       theme: "light",
@@ -75,6 +76,11 @@
   let syncStatus = { ok: false, text: "Local" };
   let eventSource = null;
   let pollTimer = null;
+  let drivePushTimer = null;
+  let drivePollTimer = null;
+  let driveSyncBusy = false;
+  let drivePushPending = false;
+  let lastDataFp = "";
   const seenMsgs = new Set();
   const chunkBuf = new Map();
 
@@ -87,9 +93,30 @@
     return cur + (Number(v) || 0).toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   };
   const fmtWhen = ms => new Date(ms || Date.now()).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const fmtAgo = ms => {
+    if (!ms) return "never";
+    const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    if (sec < 15) return "just now";
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    return hr < 24 ? `${hr}h ago` : fmtWhen(ms);
+  };
   const ymKey = () => (state.period.anchor || new Date().toISOString().slice(0, 10)).slice(0, 7);
   const isQrLinked = () => state.mode === "qr" && !!state.syncKey;
-  const hasGoogleToken = () => !!(state.google && state.google.token && Date.now() < (state.google.tokenExp || 0));
+  const isGoogleLinked = () => !!(state.google && state.google.email);
+  const hasGoogleToken = () => !!(state.google && state.google.token && Date.now() < (state.google.tokenExp || 0) && !state.google.tokenExpired);
+  function dataFingerprint() {
+    try {
+      return JSON.stringify({
+        a: state.accounts, c: state.categories, t: state.transactions, b: state.budgets,
+        sg: state.splitGroups, f: state.friends, ig: state.ignoredDuplicates,
+        p: { cur: state.prefs.currency, dec: state.prefs.decimals, dn: state.prefs.displayName, upi: state.prefs.upiId, ct: state.prefs.customTypes, pal: state.prefs.palette, th: state.prefs.theme }
+      });
+    } catch (_) { return String(Date.now()); }
+  }
+  lastDataFp = dataFingerprint();
 
   function loadState() {
     try {
@@ -120,8 +147,18 @@
     } catch (_) {}
     return DEFAULT_STATE();
   }
-  function saveState() {
+  function saveState(opts) {
+    const skipDrivePush = !!(opts && opts.skipDrivePush);
+    const fp = dataFingerprint();
+    const dataChanged = fp !== lastDataFp;
+    if (dataChanged) {
+      lastDataFp = fp;
+      if (!skipDrivePush) state.localUpdatedAtMillis = Date.now();
+    }
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+    if (dataChanged && !skipDrivePush && isGoogleLinked() && state.google.autoSync !== false) {
+      scheduleDrivePush();
+    }
   }
   function normalizeAcc(a) {
     return Object.assign({ iconName: "wallet", colorHex: "#556B2F", initialBalance: 0, accountNumber: "", ifscCode: "", branchOrIssuer: "", holderName: "", creditLimitOrLoanAmount: "", dueOrEmiDate: "", upiOrNotes: "" }, a, { colorHex: I.hexFromInt(a.colorHex || "#556B2F") });
@@ -254,119 +291,369 @@
     saveState(); render(); startStreams();
   }
 
-  // ===== Google Login (Google Identity Services + Drive REST API v3) =====
-  function promptGoogleSetupAndLogin() {
+  // ===== Complete Google Login (Google Identity Services + Drive REST API v3 Auto-Sync) =====
+  function updateSyncPill() {
+    const pill = $("syncPillEl");
+    if (!pill) return;
+    if (isGoogleLinked() && hasGoogleToken()) {
+      const ok = !driveSyncBusy;
+      const txt = driveSyncBusy
+        ? "Syncing Drive…"
+        : (state.lastDriveSync ? `Drive synced • ${fmtAgo(state.lastDriveSync)}` : "Google Connected");
+      pill.innerHTML = `<span class="dot ${ok ? "ok" : "wait"}"></span><span>${esc(txt)}</span>`;
+    } else if (isGoogleLinked()) {
+      pill.innerHTML = `<span class="dot wait"></span><span>Google expired — Reconnect</span>`;
+    } else if (isQrLinked()) {
+      pill.innerHTML = `<span class="dot ${syncStatus.ok ? "ok" : "wait"}"></span><span>${esc(syncStatus.text)}</span>`;
+    } else {
+      pill.innerHTML = `<span class="dot ok"></span><span>Local Mode</span>`;
+    }
+  }
+  function scheduleDrivePush() {
+    if (!hasGoogleToken() || state.google.autoSync === false) return;
+    if (drivePushTimer) clearTimeout(drivePushTimer);
+    drivePushTimer = setTimeout(() => {
+      drivePushTimer = null;
+      pushToGoogleDrive({ silent: true });
+    }, 2400);
+  }
+  function startDriveAutoPoll() {
+    stopDriveAutoPoll();
+    if (!isGoogleLinked()) return;
+    drivePollTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && hasGoogleToken() && state.google.autoSync !== false) {
+        pullFromGoogleDrive({ silent: true });
+      }
+    }, 60000);
+  }
+  function stopDriveAutoPoll() {
+    if (drivePollTimer) { clearInterval(drivePollTimer); drivePollTimer = null; }
+    if (drivePushTimer) { clearTimeout(drivePushTimer); drivePushTimer = null; }
+  }
+  function markGoogleTokenExpired(msg) {
+    state.google.tokenExpired = true;
+    state.google.token = "";
+    state.google.tokenExp = 0;
+    saveState({ skipDrivePush: true });
+    updateSyncPill();
+    if (msg) toast(msg);
+    if (state.started) render();
+  }
+  function handleDriveError(err, label) {
+    if (err && (err.status === 401 || /HTTP 401/i.test(err.message || ""))) {
+      markGoogleTokenExpired("Google session expired — tap Reconnect to continue syncing");
+      return true;
+    }
+    if (label) toast(`${label}: ${err?.message || err}`);
+    return false;
+  }
+
+  function promptGoogleSetupAndLogin(forceSetup) {
     const cid = (state.google.clientId || "").trim();
-    if (!cid) {
+    const origin = (typeof window !== "undefined" && window.location && window.location.origin) ? window.location.origin : "https://vaskar59606.github.io";
+    if (!cid || forceSetup) {
       openModal(`
-        <h2>${I.googleSvg} Connect Google Login</h2>
+        <h2>${I.googleSvg} Setup Google Login &amp; Cloud Sync</h2>
         <p style="font-size:.86rem;color:var(--muted);margin:0">
-          To sign in with Google &amp; sync backups directly to your personal <strong>Google Drive</strong> from GitHub Pages (100% free, no server):
+          Connect your free <strong>Google OAuth Web Client ID</strong> once to unlock 1-click Google Sign-In and <strong>automatic full data sync</strong> (accounts, categories, records, budgets, goals, Splitwise groups, friends, settings &amp; change log) via your own Google Drive — 100% free, zero server.
         </p>
         <ol style="margin:0;padding-left:18px;font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:5px">
-          <li>Create a free <strong>OAuth Web Client ID</strong> in Google Cloud Console.</li>
-          <li>Add <code>https://vaskar59606.github.io</code> under <em>Authorized JavaScript origins</em>.</li>
-          <li>Paste your Client ID below — saved locally in this browser.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Google Cloud Console → Credentials</a> and enable <strong>Google Drive API</strong>.</li>
+          <li>Create <strong>OAuth client ID → Web application</strong>.</li>
+          <li>Under <em>Authorized JavaScript origins</em>, add:
+            <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+              <code style="flex:1;padding:5px 8px;background:var(--surface-alt);border-radius:8px;font-size:.78rem">${esc(origin)}</code>
+              <button class="btn btn-outline btn-sm" id="mCopyOrig" type="button">Copy</button>
+            </div>
+          </li>
+          <li>Paste the generated Client ID below (saved in this browser).</li>
         </ol>
         <div class="field"><label>Google OAuth Web Client ID</label><input class="input" id="gClientIdIn" placeholder="123456-xxxx.apps.googleusercontent.com" value="${esc(cid)}" /></div>
         <div class="modal-actions">
           <button class="btn btn-outline" id="mCancel" type="button">Cancel</button>
-          <button class="btn btn-primary" id="mSaveGid" type="button">Save &amp; Sign in</button>
+          <button class="btn btn-primary" id="mSaveGid" type="button">Save &amp; Sign in with Google</button>
         </div>
       `);
+      $("mCopyOrig").onclick = () => navigator.clipboard.writeText(origin).then(() => toast("Origin copied: " + origin));
       $("mCancel").onclick = closeModal;
       $("mSaveGid").onclick = () => {
         const val = $("gClientIdIn").value.trim();
         if (!val.includes(".apps.googleusercontent.com")) { toast("Enter a valid Google Web Client ID"); return; }
-        state.google.clientId = val; saveState(); closeModal(); launchGoogleOAuth();
+        state.google.clientId = val;
+        saveState({ skipDrivePush: true });
+        closeModal();
+        launchGoogleOAuth({ prompt: "select_account" });
       };
       return;
     }
-    launchGoogleOAuth();
+    launchGoogleOAuth({ prompt: state.google.email ? "" : "select_account" });
   }
-  function launchGoogleOAuth() {
+
+  function launchGoogleOAuth(opts) {
     if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
       toast("Google Sign-In script still loading — check internet and retry");
       return;
     }
+    const cid = (state.google.clientId || "").trim();
+    if (!cid) { promptGoogleSetupAndLogin(true); return; }
+    const promptMode = (opts && opts.prompt !== undefined) ? opts.prompt : "select_account";
+    const silentOnly = !!(opts && opts.silentOnly);
     const tc = window.google.accounts.oauth2.initTokenClient({
-      client_id: state.google.clientId.trim(),
+      client_id: cid,
       scope: "openid email profile https://www.googleapis.com/auth/drive.file",
       callback: async resp => {
-        if (resp.error) { toast("Google Login cancelled: " + resp.error); return; }
+        if (resp.error) {
+          if (silentOnly) return;
+          if (promptMode === "") { launchGoogleOAuth({ prompt: "consent" }); return; }
+          toast("Google Login cancelled: " + resp.error);
+          return;
+        }
         state.google.token = resp.access_token;
-        state.google.tokenExp = Date.now() + ((Number(resp.expires_in) || 3500) * 1000);
+        state.google.tokenExp = Date.now() + (Math.max(300, (Number(resp.expires_in) || 3500) - 60) * 1000);
+        state.google.tokenExpired = false;
         try {
           const info = await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
             headers: { Authorization: `Bearer ${resp.access_token}` }
           })).json();
-          state.google.email = info.email || "";
-          state.google.name = info.name || "";
-          state.google.picture = info.picture || "";
+          if (info.email) state.google.email = info.email;
+          if (info.name) state.google.name = info.name;
+          if (info.picture) state.google.picture = info.picture;
+          if (info.sub) state.google.sub = info.sub;
           if (!state.prefs.displayName && info.name) state.prefs.displayName = info.name;
         } catch (_) {}
         state.started = true;
         if (state.mode === "unlinked") state.mode = "google";
-        saveState(); render();
-        toast(`Signed in as ${state.google.email || "Google User"}`);
-        checkDriveBackupAfterLogin();
+        if (state.google.autoSync === undefined) state.google.autoSync = true;
+        saveState({ skipDrivePush: true });
+        startDriveAutoPoll();
+        render();
+        if (!silentOnly) {
+          toast(`Signed in as ${state.google.email || "Google User"}`);
+          await syncOnGoogleLogin();
+        } else {
+          await syncNowWithDrive({ silent: true });
+        }
       }
     });
-    tc.requestAccessToken({ prompt: "consent" });
+    const reqOpts = { prompt: promptMode };
+    if (state.google.email) reqOpts.hint = state.google.email;
+    tc.requestAccessToken(reqOpts);
   }
-  async function checkDriveBackupAfterLogin() {
-    if (!hasGoogleToken() || state.transactions.length > 0) return;
+
+  async function signOutGoogle(revoke) {
+    stopDriveAutoPoll();
+    const oldToken = state.google.token;
+    const savedCid = state.google.clientId;
+    if (revoke && oldToken) await C.drive.revokeToken(oldToken);
+    state.google = Object.assign(DEFAULT_STATE().google, { clientId: savedCid });
+    saveState({ skipDrivePush: true });
+    render();
+    toast(revoke ? "Google account disconnected & access revoked" : "Signed out of Google");
+  }
+
+  function applyExtractedData(ext, label, opts) {
+    if (Array.isArray(ext.accounts) && ext.accounts.length) state.accounts = ext.accounts.map(normalizeAcc);
+    if (Array.isArray(ext.categories) && ext.categories.length) state.categories = ext.categories.map(normalizeCat);
+    if (Array.isArray(ext.transactions)) state.transactions = ext.transactions;
+    if (ext.budgets && typeof ext.budgets === "object") state.budgets = ext.budgets;
+    if (Array.isArray(ext.splitGroups)) state.splitGroups = ext.splitGroups;
+    if (Array.isArray(ext.friends)) state.friends = ext.friends;
+    if (ext.currencySymbol) state.prefs.currency = ext.currencySymbol;
+    if (ext.decimalPlaces != null) state.prefs.decimals = ext.decimalPlaces;
+    if (ext.webPrefs) {
+      if (ext.webPrefs.displayName && !state.prefs.displayName) state.prefs.displayName = ext.webPrefs.displayName;
+      if (ext.webPrefs.upiId && !state.prefs.upiId) state.prefs.upiId = ext.webPrefs.upiId;
+      if (ext.webPrefs.palette) state.prefs.palette = ext.webPrefs.palette;
+      if (ext.webPrefs.theme) state.prefs.theme = ext.webPrefs.theme;
+      if (Array.isArray(ext.webPrefs.customTypes)) state.prefs.customTypes = ext.webPrefs.customTypes;
+      if (Array.isArray(ext.webPrefs.ignoredDuplicates)) state.ignoredDuplicates = ext.webPrefs.ignoredDuplicates;
+    }
+    if (!opts || !opts.skipLog) logChange("RESTORE", `Synced ${state.transactions.length} records from ${label || "Drive"}`, "backup");
+    if (ext.createdAtMillis) state.localUpdatedAtMillis = ext.createdAtMillis;
+    lastDataFp = dataFingerprint();
+    saveState({ skipDrivePush: true });
+    render();
+  }
+
+  async function syncChangeLogWithDrive(token) {
     try {
-      const files = (await C.drive.listBackups(state.google.token)).filter(f => f.name !== C.drive.CHANGELOG_FILE);
-      if (!files.length) return;
-      const f = files[0];
-      openModal(`
-        <h2>${I.svg("cloud", 22)} Backup Found!</h2>
-        <p style="margin:0;font-size:.88rem">Found <strong>${esc(f.name)}</strong> in your Google Drive. Restore all your data now?</p>
-        <div class="card card-pad" style="font-size:.8rem;color:var(--muted)">
-          ${esc((f.modifiedTime || "").slice(0, 19).replace("T", " "))} • ${Math.max(1, Math.round((Number(f.size) || 1024) / 1024))} KB
-        </div>
-        <div class="modal-actions">
-          <button class="btn btn-outline" id="mSkipBk" type="button">Skip</button>
-          <button class="btn btn-primary" id="mRestBk" type="button">${I.svg("restore", 15)} Restore Backup</button>
-        </div>
-      `);
-      $("mSkipBk").onclick = closeModal;
-      $("mRestBk").onclick = async () => {
-        closeModal();
-        try { const txt = await C.drive.downloadFile(state.google.token, f.id); applyBackupJson(txt, f.name); } catch (e) { toast("Restore failed: " + e.message); }
-      };
+      const raw = await C.drive.downloadByName(token, C.drive.CHANGELOG_FILE);
+      if (raw) {
+        const remote = JSON.parse(raw);
+        if (Array.isArray(remote)) {
+          const seen = new Set(state.changeLog.map(x => x.id));
+          remote.forEach(r => { if (r && r.id && !seen.has(r.id)) state.changeLog.push(r); });
+          state.changeLog.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          if (state.changeLog.length > 500) state.changeLog.length = 500;
+        }
+      }
+      await C.drive.uploadOrUpdateJson(token, C.drive.CHANGELOG_FILE, JSON.stringify(state.changeLog, null, 2));
+      state.lastLogDriveSync = Date.now();
     } catch (_) {}
   }
+
+  async function pushToGoogleDrive(opts) {
+    const silent = !!(opts && opts.silent);
+    if (!hasGoogleToken()) { if (!silent) promptGoogleSetupAndLogin(); return false; }
+    if (driveSyncBusy) { drivePushPending = true; return false; }
+    driveSyncBusy = true; updateSyncPill();
+    try {
+      const payload = makeBackupPayload();
+      const json = JSON.stringify(payload, null, 2);
+      const uploaded = await C.drive.uploadOrUpdateJson(state.google.token, C.drive.CLOUD_SYNC_FILE, json);
+      state.lastDriveSync = Date.now();
+      state.localUpdatedAtMillis = payload.createdAtMillis;
+      state.google.lastSyncedFile = uploaded?.name || C.drive.CLOUD_SYNC_FILE;
+      await syncChangeLogWithDrive(state.google.token);
+      saveState({ skipDrivePush: true });
+      if (!silent) toast("Full data synced to Google Drive!");
+      return true;
+    } catch (e) {
+      handleDriveError(e, silent ? "" : "Drive sync failed");
+      return false;
+    } finally {
+      driveSyncBusy = false; updateSyncPill();
+      if (drivePushPending) { drivePushPending = false; scheduleDrivePush(); }
+    }
+  }
+
+  async function pullFromGoogleDrive(opts) {
+    const silent = !!(opts && opts.silent);
+    if (!hasGoogleToken() || driveSyncBusy) return false;
+    driveSyncBusy = true; updateSyncPill();
+    try {
+      const meta = await C.drive.getFileMetaByName(state.google.token, C.drive.CLOUD_SYNC_FILE);
+      if (!meta) return false;
+      const remoteMod = Date.parse(meta.modifiedTime || "") || 0;
+      if (silent && remoteMod && state.lastDriveSync && remoteMod <= state.lastDriveSync + 2000) return false;
+      const raw = await C.drive.downloadFile(state.google.token, meta.id);
+      const ext = C.sync.extractFromPayload(raw);
+      if (silent && ext.createdAtMillis && state.localUpdatedAtMillis && ext.createdAtMillis <= state.localUpdatedAtMillis + 2000) return false;
+      const merged = C.sync.mergePayloads(state, raw);
+      applyExtractedData(merged, meta.name, { skipLog: true });
+      state.lastDriveSync = Date.now();
+      state.google.lastSyncedFile = meta.name;
+      await syncChangeLogWithDrive(state.google.token);
+      saveState({ skipDrivePush: true });
+      if (!silent) toast(`Synced ${state.transactions.length} records from Drive!`);
+      else toast("Updated from Google Drive");
+      return true;
+    } catch (e) {
+      handleDriveError(e, silent ? "" : "Drive pull failed");
+      return false;
+    } finally {
+      driveSyncBusy = false; updateSyncPill();
+    }
+  }
+
+  async function syncNowWithDrive(opts) {
+    const silent = !!(opts && opts.silent);
+    if (!hasGoogleToken()) { if (!silent) promptGoogleSetupAndLogin(); return; }
+    if (driveSyncBusy) return;
+    driveSyncBusy = true; updateSyncPill();
+    try {
+      let best = null;
+      const syncMeta = await C.drive.getFileMetaByName(state.google.token, C.drive.CLOUD_SYNC_FILE);
+      if (syncMeta) best = { meta: syncMeta, content: await C.drive.downloadFile(state.google.token, syncMeta.id) };
+      if (!best) best = await C.drive.downloadLatestBackup(state.google.token);
+      if (best) {
+        const merged = C.sync.mergePayloads(state, best.content);
+        applyExtractedData(merged, best.meta.name, { skipLog: true });
+      }
+      const payload = makeBackupPayload();
+      await C.drive.uploadOrUpdateJson(state.google.token, C.drive.CLOUD_SYNC_FILE, JSON.stringify(payload, null, 2));
+      await syncChangeLogWithDrive(state.google.token);
+      state.lastDriveSync = Date.now();
+      state.localUpdatedAtMillis = payload.createdAtMillis;
+      state.google.lastSyncedFile = C.drive.CLOUD_SYNC_FILE;
+      saveState({ skipDrivePush: true });
+      if (!silent) toast(`All data synced! (${state.transactions.length} records, ${state.splitGroups.length} split groups)`);
+    } catch (e) {
+      handleDriveError(e, silent ? "" : "Sync failed");
+    } finally {
+      driveSyncBusy = false; updateSyncPill();
+      if (state.started && activeTab === "settings") renderMain();
+    }
+  }
+
+  async function syncOnGoogleLogin() {
+    if (!hasGoogleToken()) return;
+    driveSyncBusy = true; updateSyncPill();
+    try {
+      // Find canonical cloud sync file first, otherwise latest Android backup in 'MyMoney Backups'
+      let latest = null;
+      const syncMeta = await C.drive.getFileMetaByName(state.google.token, C.drive.CLOUD_SYNC_FILE);
+      if (syncMeta) latest = { meta: syncMeta, content: await C.drive.downloadFile(state.google.token, syncMeta.id) };
+      const androidLatest = await C.drive.downloadLatestBackup(state.google.token);
+      if (!latest || (androidLatest && (Date.parse(androidLatest.meta.modifiedTime || "") || 0) > (Date.parse(latest.meta.modifiedTime || "") || 0) + 5000)) {
+        if (androidLatest) latest = androidLatest;
+      }
+
+      const hasLocalData = state.transactions.length > 0 || state.splitGroups.length > 0 || state.friends.length > 0;
+      if (!latest) {
+        driveSyncBusy = false;
+        await pushToGoogleDrive({ silent: false });
+        return;
+      }
+      const remoteExt = C.sync.extractFromPayload(latest.content);
+      const remoteCount = (remoteExt.transactions || []).length;
+      if (!hasLocalData) {
+        applyExtractedData(remoteExt, latest.meta.name);
+        state.lastDriveSync = Date.now();
+        state.google.lastSyncedFile = latest.meta.name;
+        await syncChangeLogWithDrive(state.google.token);
+        await C.drive.uploadOrUpdateJson(state.google.token, C.drive.CLOUD_SYNC_FILE, JSON.stringify(makeBackupPayload(), null, 2));
+        saveState({ skipDrivePush: true });
+        toast(`Restored ${state.transactions.length} records & ${state.splitGroups.length} split groups from Drive!`);
+        return;
+      }
+      // Both browser and Drive have data — offer clean Smart Merge / Use Drive / Push Local
+      driveSyncBusy = false; updateSyncPill();
+      openModal(`
+        <h2>${I.svg("cloud", 22)} Sync Your Data</h2>
+        <p style="margin:0;font-size:.86rem;color:var(--muted)">Found <strong>${esc(latest.meta.name)}</strong> in Google Drive (${remoteCount} records, ${(remoteExt.splitGroups || []).length} split groups). This browser has <strong>${state.transactions.length}</strong> records.</p>
+        <div class="card card-pad" style="font-size:.79rem;color:var(--muted)">
+          Drive updated: ${esc((latest.meta.modifiedTime || "").slice(0, 19).replace("T", " "))} • Browser updated: ${esc(state.localUpdatedAtMillis ? fmtWhen(state.localUpdatedAtMillis) : "Just now")}
+        </div>
+        <div class="modal-actions" style="flex-direction:column;gap:8px">
+          <button class="btn btn-primary" id="mSyncMerge" type="button" style="width:100%">${I.svg("refresh", 15)} Smart Merge Both (Recommended)</button>
+          <button class="btn btn-outline" id="mSyncPull" type="button" style="width:100%">${I.svg("download", 15)} Replace Browser with Drive Data</button>
+          <button class="btn btn-outline" id="mSyncPush" type="button" style="width:100%">${I.svg("upload", 15)} Overwrite Drive with Browser Data</button>
+        </div>
+      `);
+      $("mSyncMerge").onclick = async () => {
+        closeModal();
+        const merged = C.sync.mergePayloads(state, latest.content);
+        applyExtractedData(merged, latest.meta.name);
+        await pushToGoogleDrive({ silent: false });
+      };
+      $("mSyncPull").onclick = async () => {
+        closeModal();
+        applyExtractedData(remoteExt, latest.meta.name);
+        state.lastDriveSync = Date.now();
+        state.google.lastSyncedFile = latest.meta.name;
+        await syncChangeLogWithDrive(state.google.token);
+        saveState({ skipDrivePush: true });
+        toast(`Replaced with Drive data (${state.transactions.length} records)`);
+      };
+      $("mSyncPush").onclick = async () => {
+        closeModal();
+        await pushToGoogleDrive({ silent: false });
+      };
+    } catch (e) {
+      handleDriveError(e, "Drive check failed");
+    } finally {
+      driveSyncBusy = false; updateSyncPill();
+    }
+  }
+
   function makeBackupPayload() {
-    return {
-      version: 1,
-      createdAtMillis: Date.now(),
-      currencySymbol: state.prefs.currency,
-      decimalPlaces: state.prefs.decimals,
-      accounts: state.accounts,
-      categories: state.categories,
-      transactions: state.transactions,
-      budgets: Object.entries(state.budgets).flatMap(([ym, m]) => Object.entries(m).map(([categoryId, limitAmount]) => ({ categoryId: Number(categoryId), yearMonth: ym, limitAmount })))
-    };
+    return C.sync.buildPayload(state);
   }
   function applyBackupJson(json, label) {
-    const p = JSON.parse(json);
-    if (Array.isArray(p.accounts) && p.accounts.length) state.accounts = p.accounts.map(normalizeAcc);
-    if (Array.isArray(p.categories) && p.categories.length) state.categories = p.categories.map(normalizeCat);
-    if (Array.isArray(p.transactions)) state.transactions = p.transactions;
-    if (Array.isArray(p.budgets)) {
-      state.budgets = {};
-      p.budgets.forEach(b => {
-        if (!state.budgets[b.yearMonth]) state.budgets[b.yearMonth] = {};
-        state.budgets[b.yearMonth][b.categoryId] = Number(b.limitAmount) || 0;
-      });
-    }
-    if (p.currencySymbol) state.prefs.currency = p.currencySymbol;
-    if (p.decimalPlaces != null) state.prefs.decimals = p.decimalPlaces;
-    logChange("RESTORE", `Restored ${state.transactions.length} records from ${label || "backup"}`, "backup");
-    saveState(); render();
-    toast(`Restored ${state.transactions.length} records!`);
+    const ext = C.sync.extractFromPayload(json);
+    applyExtractedData(ext, label);
+    toast(`Restored ${state.transactions.length} records, ${state.accounts.length} accounts & ${state.splitGroups.length} split groups!`);
   }
 
   // ===== Period & Account Helpers =====
@@ -796,12 +1083,13 @@
       <div class="page-head">
         <h1 class="page-title">${I.svg("receipt", 22)} Records</h1>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <div class="sync-pill" id="syncPillEl"><span class="dot ${isQrLinked() ? (syncStatus.ok ? "ok" : "wait") : "ok"}"></span><span>${esc(isQrLinked() ? syncStatus.text : (state.google?.email ? "Google Linked" : "Local Mode"))}</span></div>
-          ${isQrLinked() ? `<button class="btn btn-outline btn-sm" id="recSyncBtn" type="button">${I.svg("refresh", 14)} Sync</button>` : ""}
+          <div class="sync-pill" id="syncPillEl"><span class="dot ok"></span><span>Sync</span></div>
+          ${(isQrLinked() || isGoogleLinked()) ? `<button class="btn btn-outline btn-sm" id="recSyncBtn" type="button">${I.svg("refresh", 14)} ${hasGoogleToken() ? "Sync Drive" : (isGoogleLinked() ? "Reconnect" : "Sync")}</button>` : ""}
           <button class="btn btn-primary btn-sm" id="recAddBtn" type="button">${I.svg("plus", 15)} New Entry</button>
         </div>
       </div>
 
+      ${isGoogleLinked() && !hasGoogleToken() ? `<div class="banner"><span>${I.googleSvg} Google session expired (${esc(state.google.email)}) — reconnect to resume auto-sync.</span><button class="btn btn-primary btn-sm" id="reconnGoogleBtn" type="button">Reconnect</button></div>` : ""}
       ${dups.length ? `<div class="banner"><span>${I.svg("alert", 17)} ${dups.length} possible duplicate transaction${dups.length > 1 ? "s" : ""} found</span><button class="btn btn-outline btn-sm" id="openRecBtn" type="button">${I.svg("link", 14)} Connect / Reconcile</button></div>` : ""}
 
       <div class="period-bar">
@@ -846,7 +1134,11 @@
       </div>
     `;
     $("recAddBtn").onclick = () => openTxModal(null);
+    updateSyncPill();
+    if ($("reconnGoogleBtn")) $("reconnGoogleBtn").onclick = () => launchGoogleOAuth({ prompt: "" });
     if ($("recSyncBtn")) $("recSyncBtn").onclick = async () => {
+      if (isGoogleLinked() && !hasGoogleToken()) { launchGoogleOAuth({ prompt: "" }); return; }
+      if (isGoogleLinked()) { await syncNowWithDrive({ silent: false }); return; }
       try { await sendPhoneCmd({ id: C.crypto.randHex(6), from: "web", cmd: "SYNC_REQ", sessionId: state.sessionId }); toast("Sync requested from phone"); setTimeout(pollOnce, 2200); }
       catch (e) { toast("Sync failed: " + e.message); }
     };
@@ -1269,25 +1561,61 @@
       const body = $("sBody");
 
       if (settingsPage === "profile") {
+        const expCnt = state.splitGroups.reduce((s, g) => s + (g.expenses || []).length, 0);
+        const setCnt = state.splitGroups.reduce((s, g) => s + (g.settlements || []).length, 0);
         body.innerHTML = `
           <div class="card card-pad" style="margin-bottom:12px">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
               ${state.google?.picture ? `<img src="${esc(state.google.picture)}" style="width:52px;height:52px;border-radius:50%" alt="" />` : `<div class="badge-icon" style="width:52px;height:52px;background:var(--primary-soft);color:var(--primary)">${I.svg("user", 24)}</div>`}
-              <div><strong>${esc(state.google?.name || state.prefs.displayName || "RupeeQuill User")}</strong><div class="row-sub">${esc(state.google?.email || "Not signed in with Google")}</div></div>
+              <div style="flex:1">
+                <strong>${esc(state.google?.name || state.prefs.displayName || "RupeeQuill User")}</strong>
+                <div class="row-sub">${esc(state.google?.email || "Not signed in with Google")}</div>
+                <div style="font-size:.76rem;color:${hasGoogleToken() ? "var(--income)" : "var(--muted)"};font-weight:600;margin-top:2px">
+                  ${hasGoogleToken() ? `Connected • Last Drive sync: ${esc(fmtAgo(state.lastDriveSync))}` : (isGoogleLinked() ? "Token expired — tap Reconnect to resume sync" : "Local browser storage only")}
+                </div>
+              </div>
             </div>
-            <div class="field" style="margin-bottom:10px"><label>Google OAuth Web Client ID (for Google Login &amp; Drive API)</label><input class="input" id="spGid" placeholder="123456-xxx.apps.googleusercontent.com" value="${esc(state.google?.clientId || "")}" /></div>
+            <div class="field" style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <label>Google OAuth Web Client ID</label>
+                <button class="btn btn-outline btn-sm" id="spSetupGuide" type="button" style="padding:2px 8px;font-size:.72rem">Setup Guide</button>
+              </div>
+              <input class="input" id="spGid" placeholder="123456-xxx.apps.googleusercontent.com" value="${esc(state.google?.clientId || "")}" />
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.86rem;margin-bottom:12px;cursor:pointer">
+              <input type="checkbox" id="spAutoSync" ${state.google?.autoSync !== false ? "checked" : ""} />
+              <span><strong>Auto-sync all data to Google Drive</strong> (saves automatically on every change)</span>
+            </label>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="google-btn" id="spGLogin" type="button" style="flex:1">${I.googleSvg} ${hasGoogleToken() ? "Refresh Google Token" : "Sign in with Google"}</button>
-              ${state.google?.email ? `<button class="btn btn-outline" id="spGOut" type="button">Sign out</button>` : ""}
+              <button class="google-btn" id="spGLogin" type="button" style="flex:1">${I.googleSvg} ${hasGoogleToken() ? "Refresh / Switch Google" : (isGoogleLinked() ? "Reconnect Google" : "Sign in with Google")}</button>
+              ${isGoogleLinked() ? `<button class="btn btn-primary btn-sm" id="spGSyncNow" type="button">${I.svg("refresh", 14)} Sync All Now</button>` : ""}
+              ${isGoogleLinked() ? `<button class="btn btn-outline btn-sm" id="spGOut" type="button">Sign out</button>` : ""}
+              ${isGoogleLinked() ? `<button class="btn btn-danger btn-sm" id="spGRevoke" type="button">Disconnect</button>` : ""}
             </div>
+          </div>
+          <div class="card card-pad" style="margin-bottom:12px">
+            <strong style="display:block;margin-bottom:6px">Complete Cloud Sync Coverage</strong>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;font-size:.8rem;color:var(--muted)">
+              <div class="card card-pad"><strong>${state.accounts.length}</strong><br/>Accounts</div>
+              <div class="card card-pad"><strong>${state.categories.length}</strong><br/>Categories</div>
+              <div class="card card-pad"><strong>${state.transactions.length}</strong><br/>Records</div>
+              <div class="card card-pad"><strong>${Object.values(state.budgets || {}).reduce((s, m) => s + Object.keys(m || {}).length, 0)}</strong><br/>Budgets / Goals</div>
+              <div class="card card-pad"><strong>${state.splitGroups.length}</strong> grp / <strong>${expCnt + setCnt}</strong><br/>Split items</div>
+              <div class="card card-pad"><strong>${state.friends.length}</strong> / <strong>${state.changeLog.length}</strong><br/>Friends / Log</div>
+            </div>
+            <div style="font-size:.76rem;color:var(--muted);margin-top:8px">Synced file: <code>MyMoney Backups / ${esc(C.drive.CLOUD_SYNC_FILE)}</code> &amp; <code>${esc(C.drive.CHANGELOG_FILE)}</code> (compatible with Android backups).</div>
           </div>
           <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
             <div class="field"><label>Display Name</label><input class="input" id="spName" value="${esc(state.prefs.displayName)}" /></div>
             <div class="field"><label>UPI ID</label><input class="input" id="spUpi" value="${esc(state.prefs.upiId)}" placeholder="yourname@okicici" /></div>
             <button class="btn btn-primary" id="spSave" type="button">Save Profile</button>
           </div>`;
-        $("spGLogin").onclick = () => { state.google.clientId = $("spGid").value.trim(); saveState(); promptGoogleSetupAndLogin(); };
-        if ($("spGOut")) $("spGOut").onclick = () => { state.google = Object.assign(DEFAULT_STATE().google, { clientId: state.google.clientId }); saveState(); render(); toast("Signed out of Google"); };
+        $("spSetupGuide").onclick = () => promptGoogleSetupAndLogin(true);
+        $("spAutoSync").onchange = () => { state.google.autoSync = $("spAutoSync").checked; saveState({ skipDrivePush: true }); toast(state.google.autoSync ? "Auto-sync enabled" : "Auto-sync paused"); };
+        $("spGLogin").onclick = () => { state.google.clientId = $("spGid").value.trim(); saveState({ skipDrivePush: true }); promptGoogleSetupAndLogin(false); };
+        if ($("spGSyncNow")) $("spGSyncNow").onclick = () => hasGoogleToken() ? syncNowWithDrive({ silent: false }) : launchGoogleOAuth({ prompt: "" });
+        if ($("spGOut")) $("spGOut").onclick = () => signOutGoogle(false);
+        if ($("spGRevoke")) $("spGRevoke").onclick = () => signOutGoogle(true);
         $("spSave").onclick = () => { state.prefs.displayName = $("spName").value.trim(); state.prefs.upiId = $("spUpi").value.trim(); state.google.clientId = $("spGid").value.trim(); saveState(); toast("Profile saved"); };
       } else if (settingsPage === "appearance") {
         const pals = [
@@ -1322,36 +1650,40 @@
             </div>
           </div>
           <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
-            <strong>Google Drive Backup</strong>
+            <strong>Google Drive Sync &amp; Backups</strong>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-primary btn-sm" id="gdUpBtn" type="button">${I.svg("cloud", 14)} Backup to Drive</button>
+              <button class="btn btn-primary btn-sm" id="gdSyncNowBtn" type="button">${I.svg("refresh", 14)} Sync All Data Now</button>
+              <button class="btn btn-outline btn-sm" id="gdUpBtn" type="button">${I.svg("cloud", 14)} Save Snapshot</button>
               <button class="btn btn-outline btn-sm" id="gdListBtn" type="button">${I.svg("restore", 14)} Browse Drive Backups</button>
             </div>
-            <div id="gdListOut" style="font-size:.82rem;color:var(--muted)">${hasGoogleToken() ? "Connected to Google Drive ('MyMoney Backups' folder)." : "Sign in with Google first to sync backups directly to Drive."}</div>
+            <div id="gdListOut" style="font-size:.82rem;color:var(--muted)">${hasGoogleToken() ? `Connected to Google Drive ('MyMoney Backups'). Last sync: ${esc(fmtAgo(state.lastDriveSync))}.` : (isGoogleLinked() ? "Google token expired — tap Sync All Data Now or Reconnect to resume." : "Sign in with Google first to sync all data automatically to Drive.")}</div>
           </div>`;
         const dl = (txt, name, mime) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: mime })); a.download = name; a.click(); };
         $("bkDlJson").onclick = () => dl(JSON.stringify(makeBackupPayload(), null, 2), `RupeeQuill_Web_${new Date().toISOString().slice(0, 10)}.json`, "application/json");
         $("bkUpJson").onclick = () => $("jsonFileInput").click();
         $("bkDlCsv").onclick = () => dl(C.csv.exportCsv(state.transactions, new Map(state.accounts.map(a => [a.id, a])), new Map(state.categories.map(c => [c.id, c]))), `RupeeQuill_Web_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv");
         $("bkUpCsv").onclick = () => $("csvFileInput").click();
+        $("gdSyncNowBtn").onclick = () => hasGoogleToken() ? syncNowWithDrive({ silent: false }) : launchGoogleOAuth({ prompt: state.google.email ? "" : "select_account" });
         $("gdUpBtn").onclick = async () => {
-          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(); return; }
+          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(false); return; }
           try {
-            const fname = `mymoney_web_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+            const fname = `rupeequill_web_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
             await C.drive.uploadOrUpdateJson(state.google.token, fname, JSON.stringify(makeBackupPayload(), null, 2));
-            state.lastDriveSync = Date.now(); logChange("BACKUP_RUN", `Backed up to Drive: ${fname}`, "backup"); saveState(); toast("Backup uploaded to Google Drive!");
-          } catch (e) { toast("Drive upload failed: " + e.message); }
+            state.lastDriveSync = Date.now(); logChange("BACKUP_RUN", `Backed up snapshot to Drive: ${fname}`, "backup"); saveState({ skipDrivePush: true }); toast("Snapshot uploaded to Google Drive!");
+          } catch (e) { handleDriveError(e, "Drive upload failed"); }
         };
         $("gdListBtn").onclick = async () => {
-          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(); return; }
+          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(false); return; }
           try {
             const files = (await C.drive.listBackups(state.google.token)).filter(f => f.name !== C.drive.CHANGELOG_FILE);
             $("gdListOut").innerHTML = files.length ? files.map(f => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)"><span>${esc(f.name)}</span><button class="btn btn-outline btn-sm" data-gdr="${f.id}" data-gdn="${esc(f.name)}" type="button">Restore</button></div>`).join("") : "No backups in MyMoney Backups folder yet.";
             $("gdListOut").querySelectorAll("[data-gdr]").forEach(b => b.onclick = async () => {
-              const txt = await C.drive.downloadFile(state.google.token, b.dataset.gdr);
-              applyBackupJson(txt, b.dataset.gdn);
+              try {
+                const txt = await C.drive.downloadFile(state.google.token, b.dataset.gdr);
+                applyBackupJson(txt, b.dataset.gdn);
+              } catch (e) { handleDriveError(e, "Restore failed"); }
             });
-          } catch (e) { toast("Drive error: " + e.message); }
+          } catch (e) { handleDriveError(e, "Drive error"); }
         };
       } else if (settingsPage === "changelog") {
         body.innerHTML = `
@@ -1368,12 +1700,12 @@
               </div>`).join("") : `<div class="empty">No changes logged yet.</div>`}
           </div>`;
         $("clPush").onclick = async () => {
-          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(); return; }
-          try { await C.drive.uploadOrUpdateJson(state.google.token, C.drive.CHANGELOG_FILE, JSON.stringify(state.changeLog, null, 2)); state.lastLogDriveSync = Date.now(); saveState(); toast("Change log synced to Drive!"); }
-          catch (e) { toast("Drive sync failed: " + e.message); }
+          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(false); return; }
+          try { await C.drive.uploadOrUpdateJson(state.google.token, C.drive.CHANGELOG_FILE, JSON.stringify(state.changeLog, null, 2)); state.lastLogDriveSync = Date.now(); saveState({ skipDrivePush: true }); toast("Change log synced to Drive!"); }
+          catch (e) { handleDriveError(e, "Drive sync failed"); }
         };
         $("clPull").onclick = async () => {
-          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(); return; }
+          if (!hasGoogleToken()) { promptGoogleSetupAndLogin(false); return; }
           try {
             const raw = await C.drive.downloadByName(state.google.token, C.drive.CHANGELOG_FILE);
             if (!raw) { toast("No mymoney_changelog.json in Drive yet"); return; }
@@ -1381,8 +1713,8 @@
             const seen = new Set(state.changeLog.map(x => x.id));
             remote.forEach(r => { if (r.id && !seen.has(r.id)) state.changeLog.push(r); });
             state.changeLog.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-            saveState(); renderSettings(el); toast(`Merged ${remote.length} Drive log entries`);
-          } catch (e) { toast("Load failed: " + e.message); }
+            saveState({ skipDrivePush: true }); renderSettings(el); toast(`Merged ${remote.length} Drive log entries`);
+          } catch (e) { handleDriveError(e, "Load failed"); }
         };
         body.querySelectorAll("[data-clr]").forEach(b => b.onclick = () => {
           const entry = state.changeLog[Number(b.dataset.clr)];
@@ -1435,10 +1767,10 @@
     }
 
     const items = [
-      { id: "profile", icon: "user", title: "Profile & Google Account", sub: state.google?.email || "Google Login, Drive OAuth Client ID, Name & UPI" },
+      { id: "profile", icon: "user", title: "Profile & Google Account", sub: state.google?.email ? `${state.google.email} • ${hasGoogleToken() ? "Synced " + fmtAgo(state.lastDriveSync) : "Reconnect needed"}` : "Google Login, Drive OAuth Client ID, Name & UPI" },
       { id: "appearance", icon: "palette", title: "Appearance & Themes", sub: `${state.prefs.palette.replace("_", " ")} • ${state.prefs.theme}` },
       { id: "currency", icon: "rupee", title: "Currency & Formatting", sub: `${state.prefs.currency} • ${state.prefs.decimals} decimals` },
-      { id: "backup", icon: "cloud", title: "Backup, Google Drive & CSV", sub: "JSON backups, Drive sync, bank statement CSV import" },
+      { id: "backup", icon: "cloud", title: "Backup, Google Drive & CSV", sub: "Full auto-sync, JSON backups, bank statement CSV import" },
       { id: "changelog", icon: "history", title: "Change Log & Restore", sub: `${state.changeLog.length} logged change(s) • Drive sync & 1-tap restore` },
       { id: "sms", icon: "sms", title: "Smart SMS Parser", sub: "Test & import bank/UPI SMS (blocks upcoming bills/EMI)" },
       { id: "linked", icon: "qr", title: "Linked Phone (QR Sync)", sub: isQrLinked() ? `Connected to ${state.deviceName}` : "Scan QR to link your phone" },
@@ -1453,7 +1785,7 @@
           <span style="color:var(--muted)">${I.svg("chevron_right", 18)}</span>
         </div>`).join("")}
       </div>
-      <p style="font-size:.76rem;color:var(--muted);margin:14px 4px 0">RupeeQuill Web v2.0 • Full Feature Parity • 100+ Free Icons • E2E AES-256-GCM • Google Drive Ready</p>
+      <p style="font-size:.76rem;color:var(--muted);margin:14px 4px 0">RupeeQuill Web v2.1 • Complete Google Drive Auto-Sync • 83 Free Icons • E2E AES-256-GCM</p>
     `;
     el.querySelectorAll("[data-sp]").forEach(r => r.onclick = () => { settingsPage = r.dataset.sp; renderSettings(el); });
   }
@@ -1483,12 +1815,29 @@
   };
 
   // ===== Login Screen Events =====
-  $("loginGoogleBtn").onclick = promptGoogleSetupAndLogin;
+  $("loginGoogleBtn").onclick = () => promptGoogleSetupAndLogin(false);
   $("startLocalBtn").onclick = () => { state.started = true; state.mode = "local"; saveState(); render(); toast("Started in Offline / Local Mode"); };
   $("copyCodeBtn").onclick = () => navigator.clipboard.writeText(pairCode()).then(() => toast("Pairing code copied! Paste in RupeeQuill QR Hub."));
   $("regenQrBtn").onclick = () => { resetToLogin(); toast("Fresh QR generated"); };
 
+  // Auto-sync when tab regains focus or internet reconnects
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && hasGoogleToken() && state.google.autoSync !== false) {
+      pullFromGoogleDrive({ silent: true });
+    }
+  });
+  window.addEventListener("online", () => {
+    if (hasGoogleToken() && state.google.autoSync !== false) {
+      if (state.localUpdatedAtMillis > (state.lastDriveSync || 0)) pushToGoogleDrive({ silent: true });
+      else pullFromGoogleDrive({ silent: true });
+    }
+  });
+
   // Boot
   render();
   if (!state.started || isQrLinked()) startStreams();
+  if (isGoogleLinked()) {
+    startDriveAutoPoll();
+    if (hasGoogleToken() && state.google.autoSync !== false) pullFromGoogleDrive({ silent: true });
+  }
 })();

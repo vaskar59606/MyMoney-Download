@@ -11,6 +11,7 @@
   const MAX_CHUNK = 2100;
   const BACKUP_FOLDER = "MyMoney Backups";
   const CHANGELOG_FILE = "mymoney_changelog.json";
+  const CLOUD_SYNC_FILE = "rupeequill_cloud_sync.json";
 
   function b64UrlEncode(bytes) {
     let s = "";
@@ -281,7 +282,9 @@
     }));
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      throw new Error(`Drive HTTP ${res.status}: ${body.slice(0, 120)}`);
+      const err = new Error(`Drive HTTP ${res.status}: ${body.slice(0, 140)}`);
+      err.status = res.status;
+      throw err;
     }
     return res;
   }
@@ -305,8 +308,16 @@
     const folderId = await driveFindFolder(token);
     if (!folderId) return [];
     const q = encodeURIComponent(`'${folderId}' in parents and trashed = false and (mimeType = 'application/json' or name contains '.json')`);
-    const r = await driveReq(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&pageSize=25&fields=files(id,name,modifiedTime,size)`, token);
+    const r = await driveReq(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&pageSize=30&fields=files(id,name,modifiedTime,size)`, token);
     return (await r.json()).files || [];
+  }
+  async function driveGetFileMetaByName(token, fileName) {
+    const folderId = await driveFindFolder(token);
+    if (!folderId) return null;
+    const safe = fileName.replace(/'/g, "\\'");
+    const q = encodeURIComponent(`'${folderId}' in parents and name = '${safe}' and trashed = false`);
+    const found = await (await driveReq(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1&fields=files(id,name,modifiedTime,size)`, token)).json();
+    return found.files && found.files[0] ? found.files[0] : null;
   }
   async function driveDownloadFile(token, fileId) {
     const r = await driveReq(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, token);
@@ -332,13 +343,356 @@
     return r.json();
   }
   async function driveDownloadByName(token, fileName) {
-    const folderId = await driveFindFolder(token);
-    if (!folderId) return null;
-    const safe = fileName.replace(/'/g, "\\'");
-    const q = encodeURIComponent(`'${folderId}' in parents and name = '${safe}' and trashed = false`);
-    const found = await (await driveReq(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1&fields=files(id)`, token)).json();
-    if (!found.files || !found.files[0]) return null;
-    return driveDownloadFile(token, found.files[0].id);
+    const meta = await driveGetFileMetaByName(token, fileName);
+    if (!meta) return null;
+    return driveDownloadFile(token, meta.id);
+  }
+  async function driveDownloadLatestBackup(token) {
+    const files = (await driveListBackups(token)).filter(f => f.name !== CHANGELOG_FILE);
+    if (!files.length) return null;
+    const newest = files[0];
+    const content = await driveDownloadFile(token, newest.id);
+    return { meta: newest, content };
+  }
+  async function driveRevokeToken(token) {
+    if (!token) return false;
+    try {
+      const r = await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+      });
+      return r.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ===== Complete Cross-Device Backup & Sync Payload Engine (Android v5 <-> Web) =====
+  function parseColorHex(val, fallback) {
+    if (typeof val === "string" && val.startsWith("#")) return val;
+    if (typeof val === "number" && Number.isFinite(val)) {
+      return "#" + ((val >>> 0) & 0xFFFFFF).toString(16).padStart(6, "0");
+    }
+    return fallback || "#556B2F";
+  }
+  function colorHexToLong(val) {
+    if (typeof val === "number" && Number.isFinite(val)) return val;
+    const h = String(val || "#556B2F").replace(/^#/, "");
+    if (/^[0-9a-f]{6}$/i.test(h)) return parseInt("FF" + h, 16);
+    if (/^[0-9a-f]{8}$/i.test(h)) return parseInt(h, 16);
+    return 0xFF556B2F;
+  }
+  function txSig(t) {
+    return `${t.type || ""}|${Number(t.amount || 0).toFixed(2)}|${Math.round((Number(t.dateMillis) || 0) / 60000)}|${String(t.note || "").trim().toLowerCase()}`;
+  }
+  function buildPayload(st) {
+    const splitGroupsOut = [];
+    const splitExpensesOut = [];
+    const splitSettlementsOut = [];
+    (st.splitGroups || []).forEach(g => {
+      const membersArr = Array.isArray(g.members)
+        ? g.members.map(s => String(s || "").trim()).filter(Boolean)
+        : String(g.membersCsv || "").split(",").map(s => s.trim()).filter(Boolean);
+      splitGroupsOut.push({
+        id: Number(g.id) || 0,
+        name: g.name || "Group",
+        membersCsv: membersArr.join(","),
+        colorHex: colorHexToLong(g.colorHex || "#556B2F"),
+        createdAtMillis: Number(g.createdAtMillis) || Date.now(),
+        syncId: g.syncId || "",
+        syncKey: g.syncKey || "",
+        syncEnabled: !!g.syncEnabled,
+        lastSyncedMillis: Number(g.lastSyncedMillis) || 0,
+        relayUrl: g.relayUrl || ""
+      });
+      (g.expenses || []).forEach(e => {
+        const sharesObj = e.shares && typeof e.shares === "object"
+          ? e.shares
+          : (() => { try { return JSON.parse(e.sharesJson || "{}"); } catch (_) { return {}; } })();
+        splitExpensesOut.push({
+          id: Number(e.id) || 0,
+          groupId: Number(g.id) || 0,
+          description: e.description || "",
+          totalAmount: Number(e.totalAmount) || 0,
+          paidBy: e.paidBy || "Me",
+          splitMode: e.splitMode || "EQUAL",
+          sharesJson: JSON.stringify(sharesObj),
+          note: e.note || "",
+          dateMillis: Number(e.dateMillis) || Date.now(),
+          syncId: e.syncId || "",
+          updatedAtMillis: Number(e.updatedAtMillis || e.dateMillis) || Date.now(),
+          isDeleted: !!e.isDeleted
+        });
+      });
+      (g.settlements || []).forEach(s => {
+        splitSettlementsOut.push({
+          id: Number(s.id) || 0,
+          groupId: Number(g.id) || 0,
+          fromMember: s.from || s.fromMember || "",
+          toMember: s.to || s.toMember || "",
+          amount: Number(s.amount) || 0,
+          note: s.note || "",
+          dateMillis: Number(s.dateMillis) || Date.now(),
+          syncId: s.syncId || "",
+          updatedAtMillis: Number(s.updatedAtMillis || s.dateMillis) || Date.now(),
+          isDeleted: !!s.isDeleted
+        });
+      });
+    });
+    const splitFriendsOut = (st.friends || []).map(f => ({
+      id: Number(f.id) || 0,
+      name: f.name || "",
+      syncId: f.syncId || "",
+      linkedAccountId: f.linkedAccountId != null ? Number(f.linkedAccountId) : null,
+      note: f.note || f.upiId || "",
+      colorHex: colorHexToLong(f.colorHex || "#476A8A"),
+      createdAtMillis: Number(f.createdAtMillis) || Date.now(),
+      lastUsedMillis: Number(f.lastUsedMillis) || Date.now()
+    }));
+    const budgetsArr = [];
+    Object.entries(st.budgets || {}).forEach(([ym, m]) => {
+      Object.entries(m || {}).forEach(([cid, lim]) => {
+        const val = Number(lim) || 0;
+        if (val > 0) budgetsArr.push({ categoryId: Number(cid), yearMonth: ym, limitAmount: val });
+      });
+    });
+    return {
+      version: 5,
+      appName: "RupeeQuill",
+      createdAtMillis: Number(st.localUpdatedAtMillis) || Date.now(),
+      currencySymbol: (st.prefs && st.prefs.currency) || "₹",
+      decimalPlaces: st.prefs && st.prefs.decimals != null ? Number(st.prefs.decimals) : 2,
+      accounts: (st.accounts || []).map(a => Object.assign({}, a, { colorHex: colorHexToLong(a.colorHex) })),
+      categories: (st.categories || []).map(c => Object.assign({}, c, { colorHex: colorHexToLong(c.colorHex) })),
+      transactions: (st.transactions || []).slice(),
+      budgets: budgetsArr,
+      splitGroups: splitGroupsOut,
+      splitExpenses: splitExpensesOut,
+      splitSettlements: splitSettlementsOut,
+      splitFriends: splitFriendsOut,
+      webPrefs: {
+        displayName: (st.prefs && st.prefs.displayName) || "",
+        upiId: (st.prefs && st.prefs.upiId) || "",
+        palette: (st.prefs && st.prefs.palette) || "olive_cream",
+        theme: (st.prefs && st.prefs.theme) || "light",
+        customTypes: (st.prefs && Array.isArray(st.prefs.customTypes)) ? st.prefs.customTypes : [],
+        ignoredDuplicates: Array.isArray(st.ignoredDuplicates) ? st.ignoredDuplicates : []
+      }
+    };
+  }
+  function extractFromPayload(raw) {
+    const p = typeof raw === "string" ? JSON.parse(raw) : (raw || {});
+    const accounts = Array.isArray(p.accounts) ? p.accounts.map(a => Object.assign({
+      iconName: "wallet", initialBalance: 0, accountNumber: "", ifscCode: "", branchOrIssuer: "", holderName: "", creditLimitOrLoanAmount: "", dueOrEmiDate: "", upiOrNotes: ""
+    }, a, { colorHex: parseColorHex(a.colorHex, "#556B2F") })) : null;
+    const categories = Array.isArray(p.categories) ? p.categories.map(c => Object.assign({
+      iconName: "category", parentCategoryId: null
+    }, c, { colorHex: parseColorHex(c.colorHex, "#556B2F") })) : null;
+    const transactions = Array.isArray(p.transactions) ? p.transactions.slice().sort((a, b) => (b.dateMillis || 0) - (a.dateMillis || 0)) : null;
+    let budgets = null;
+    if (Array.isArray(p.budgets)) {
+      budgets = {};
+      p.budgets.forEach(b => {
+        if (!b || !b.yearMonth) return;
+        if (!budgets[b.yearMonth]) budgets[b.yearMonth] = {};
+        budgets[b.yearMonth][b.categoryId] = Number(b.limitAmount) || 0;
+      });
+    } else if (p.budgets && typeof p.budgets === "object") {
+      budgets = p.budgets;
+    }
+    let splitGroups = null;
+    if (Array.isArray(p.splitGroups)) {
+      const expByG = new Map();
+      const setByG = new Map();
+      (Array.isArray(p.splitExpenses) ? p.splitExpenses : []).forEach(e => {
+        if (e.isDeleted) return;
+        const arr = expByG.get(Number(e.groupId)) || [];
+        let shares = {};
+        if (e.shares && typeof e.shares === "object") shares = e.shares;
+        else if (e.sharesJson) { try { shares = JSON.parse(e.sharesJson); } catch (_) {} }
+        arr.push({
+          id: Number(e.id) || Date.now(),
+          description: e.description || "",
+          totalAmount: Number(e.totalAmount) || 0,
+          paidBy: e.paidBy || "Me",
+          splitMode: e.splitMode || "EQUAL",
+          shares,
+          note: e.note || "",
+          dateMillis: Number(e.dateMillis) || Date.now(),
+          syncId: e.syncId || "",
+          updatedAtMillis: Number(e.updatedAtMillis || e.dateMillis) || Date.now()
+        });
+        expByG.set(Number(e.groupId), arr);
+      });
+      (Array.isArray(p.splitSettlements) ? p.splitSettlements : []).forEach(s => {
+        if (s.isDeleted) return;
+        const arr = setByG.get(Number(s.groupId)) || [];
+        arr.push({
+          id: Number(s.id) || Date.now(),
+          from: s.from || s.fromMember || "",
+          to: s.to || s.toMember || "",
+          amount: Number(s.amount) || 0,
+          note: s.note || "",
+          dateMillis: Number(s.dateMillis) || Date.now(),
+          syncId: s.syncId || "",
+          updatedAtMillis: Number(s.updatedAtMillis || s.dateMillis) || Date.now()
+        });
+        setByG.set(Number(s.groupId), arr);
+      });
+      splitGroups = p.splitGroups.map(g => {
+        const members = Array.isArray(g.members)
+          ? g.members.map(m => String(m || "").trim()).filter(Boolean)
+          : String(g.membersCsv || "").split(",").map(m => m.trim()).filter(Boolean);
+        const nestedExp = Array.isArray(g.expenses) ? g.expenses : [];
+        const nestedSet = Array.isArray(g.settlements) ? g.settlements : [];
+        return {
+          id: Number(g.id) || Date.now(),
+          name: g.name || "Group",
+          members: members.length ? members : ["Me"],
+          colorHex: parseColorHex(g.colorHex, "#556B2F"),
+          createdAtMillis: Number(g.createdAtMillis) || Date.now(),
+          syncId: g.syncId || "",
+          syncKey: g.syncKey || "",
+          syncEnabled: !!g.syncEnabled,
+          lastSyncedMillis: Number(g.lastSyncedMillis) || 0,
+          relayUrl: g.relayUrl || "",
+          expenses: expByG.has(Number(g.id)) ? expByG.get(Number(g.id)) : nestedExp,
+          settlements: setByG.has(Number(g.id)) ? setByG.get(Number(g.id)) : nestedSet
+        };
+      });
+    }
+    const friends = Array.isArray(p.splitFriends) ? p.splitFriends.map(f => ({
+      id: Number(f.id) || Date.now(),
+      name: f.name || "",
+      syncId: f.syncId || "",
+      linkedAccountId: f.linkedAccountId != null ? Number(f.linkedAccountId) : null,
+      note: f.note || "",
+      upiId: f.upiId || (f.note && f.note.includes("@") ? f.note : ""),
+      colorHex: parseColorHex(f.colorHex, "#476A8A"),
+      createdAtMillis: Number(f.createdAtMillis) || Date.now(),
+      lastUsedMillis: Number(f.lastUsedMillis) || Date.now()
+    })) : null;
+    return {
+      createdAtMillis: Number(p.createdAtMillis) || 0,
+      currencySymbol: p.currencySymbol || null,
+      decimalPlaces: p.decimalPlaces != null ? Number(p.decimalPlaces) : null,
+      accounts, categories, transactions, budgets, splitGroups, friends,
+      webPrefs: p.webPrefs && typeof p.webPrefs === "object" ? p.webPrefs : null
+    };
+  }
+  function mergePayloads(localSt, remoteRaw) {
+    const loc = buildPayload(localSt);
+    const rem = extractFromPayload(remoteRaw);
+    const locOut = extractFromPayload(loc);
+
+    const mergeByKey = (aList, bList, keyFn) => {
+      const m = new Map();
+      (aList || []).forEach(x => m.set(keyFn(x), x));
+      (bList || []).forEach(x => {
+        const k = keyFn(x);
+        if (!m.has(k)) m.set(k, x);
+        else {
+          const prev = m.get(k);
+          const pt = Number(prev.updatedAtMillis || prev.lastUsedMillis || 0);
+          const nt = Number(x.updatedAtMillis || x.lastUsedMillis || 0);
+          if (nt >= pt) m.set(k, x);
+        }
+      });
+      return Array.from(m.values());
+    };
+
+    const accKey = a => `${String(a.name || "").trim().toLowerCase()}|${a.type || ""}`;
+    const catKey = c => `${c.type || ""}|${String(c.name || "").trim().toLowerCase()}`;
+    const accounts = mergeByKey(locOut.accounts, rem.accounts || [], accKey);
+    const categories = mergeByKey(locOut.categories, rem.categories || [], catKey);
+    const accIdByKey = new Map(accounts.map(a => [accKey(a), a.id]));
+    const catIdByKey = new Map(categories.map(c => [catKey(c), c.id]));
+    const remAccMap = new Map((rem.accounts || []).map(a => [a.id, accIdByKey.get(accKey(a)) ?? a.id]));
+    const remCatMap = new Map((rem.categories || []).map(c => [c.id, catIdByKey.get(catKey(c)) ?? c.id]));
+    const locAccMap = new Map((locOut.accounts || []).map(a => [a.id, accIdByKey.get(accKey(a)) ?? a.id]));
+    const locCatMap = new Map((locOut.categories || []).map(c => [c.id, catIdByKey.get(catKey(c)) ?? c.id]));
+    // Remap parentCategoryId on merged categories cleanly
+    categories.forEach(c => {
+      if (c.parentCategoryId != null && !categories.some(p => p.id === c.parentCategoryId)) {
+        const mapped = remCatMap.get(c.parentCategoryId) ?? locCatMap.get(c.parentCategoryId);
+        c.parentCategoryId = (mapped != null && mapped !== c.id) ? mapped : null;
+      }
+    });
+
+    // Merge transactions by signature so duplicates across phone/web are avoided
+    const txMap = new Map();
+    (locOut.transactions || []).forEach(t => {
+      const nt = Object.assign({}, t, {
+        accountId: locAccMap.get(t.accountId) ?? t.accountId,
+        toAccountId: t.toAccountId != null ? (locAccMap.get(t.toAccountId) ?? t.toAccountId) : null,
+        categoryId: t.categoryId != null ? (locCatMap.get(t.categoryId) ?? t.categoryId) : null
+      });
+      txMap.set(nt.smsRefId ? `ref:${nt.smsRefId}` : txSig(nt), nt);
+    });
+    (rem.transactions || []).forEach(t => {
+      const nt = Object.assign({}, t, {
+        accountId: remAccMap.get(t.accountId) ?? t.accountId,
+        toAccountId: t.toAccountId != null ? (remAccMap.get(t.toAccountId) ?? t.toAccountId) : null,
+        categoryId: t.categoryId != null ? (remCatMap.get(t.categoryId) ?? t.categoryId) : null
+      });
+      const k = nt.smsRefId ? `ref:${nt.smsRefId}` : txSig(nt);
+      if (!txMap.has(k)) txMap.set(k, nt);
+    });
+    const transactions = Array.from(txMap.values()).sort((a, b) => (b.dateMillis || 0) - (a.dateMillis || 0));
+
+    // Budgets: merge by yearMonth + remapped categoryId (remote newer wins)
+    const budgets = {};
+    Object.entries(locOut.budgets || {}).forEach(([ym, m]) => {
+      if (!budgets[ym]) budgets[ym] = {};
+      Object.entries(m || {}).forEach(([cid, lim]) => {
+        const nc = locCatMap.get(Number(cid)) ?? Number(cid);
+        budgets[ym][nc] = Number(lim) || 0;
+      });
+    });
+    Object.entries(rem.budgets || {}).forEach(([ym, m]) => {
+      if (!budgets[ym]) budgets[ym] = {};
+      Object.entries(m || {}).forEach(([cid, lim]) => {
+        const nc = remCatMap.get(Number(cid)) ?? Number(cid);
+        if (budgets[ym][nc] == null || (rem.createdAtMillis >= (loc.createdAtMillis || 0))) {
+          budgets[ym][nc] = Number(lim) || 0;
+        }
+      });
+    });
+
+    // Split groups: merge by syncId or lowercase name, then merge inner expenses & settlements
+    const gMap = new Map();
+    const gKey = g => g.syncId ? `sid:${g.syncId}` : `n:${String(g.name || "").trim().toLowerCase()}`;
+    (locOut.splitGroups || []).forEach(g => gMap.set(gKey(g), Object.assign({}, g)));
+    (rem.splitGroups || []).forEach(g => {
+      const k = gKey(g);
+      if (!gMap.has(k)) gMap.set(k, g);
+      else {
+        const cur = gMap.get(k);
+        cur.members = Array.from(new Set([...(cur.members || []), ...(g.members || [])]));
+        cur.expenses = mergeByKey(cur.expenses, g.expenses, e => e.syncId || `${e.description}|${e.totalAmount}|${e.paidBy}|${Math.round((e.dateMillis || 0) / 60000)}`);
+        cur.settlements = mergeByKey(cur.settlements, g.settlements, s => s.syncId || `${s.from}|${s.to}|${s.amount}|${Math.round((s.dateMillis || 0) / 60000)}`);
+        gMap.set(k, cur);
+      }
+    });
+    const splitGroups = Array.from(gMap.values());
+    const friends = mergeByKey(locOut.friends, rem.friends || [], f => f.syncId || String(f.name || "").trim().toLowerCase());
+    const ignoredDuplicates = Array.from(new Set([
+      ...(localSt.ignoredDuplicates || []),
+      ...((rem.webPrefs && rem.webPrefs.ignoredDuplicates) || [])
+    ]));
+    const customTypes = mergeByKey(
+      (localSt.prefs && localSt.prefs.customTypes) || [],
+      (rem.webPrefs && rem.webPrefs.customTypes) || [],
+      ct => typeof ct === "string" ? ct : (ct.key || ct.label || JSON.stringify(ct))
+    );
+
+    return {
+      createdAtMillis: Math.max(Date.now(), rem.createdAtMillis || 0),
+      currencySymbol: rem.currencySymbol || (localSt.prefs && localSt.prefs.currency) || "₹",
+      decimalPlaces: rem.decimalPlaces != null ? rem.decimalPlaces : ((localSt.prefs && localSt.prefs.decimals) ?? 2),
+      accounts, categories, transactions, budgets, splitGroups, friends,
+      webPrefs: Object.assign({}, (localSt.prefs || {}), (rem.webPrefs || {}), { customTypes, ignoredDuplicates })
+    };
   }
 
   global.MyMoneyCore = {
@@ -347,12 +701,18 @@
     csv: { importCsv, exportCsv },
     reconcile: { findDuplicatePairs },
     split: { computeSettlements },
+    sync: { buildPayload, extractFromPayload, mergePayloads },
     drive: {
+      BACKUP_FOLDER,
       CHANGELOG_FILE,
+      CLOUD_SYNC_FILE,
       listBackups: driveListBackups,
+      getFileMetaByName: driveGetFileMetaByName,
       downloadFile: driveDownloadFile,
       uploadOrUpdateJson: driveUploadOrUpdateJson,
-      downloadByName: driveDownloadByName
+      downloadByName: driveDownloadByName,
+      downloadLatestBackup: driveDownloadLatestBackup,
+      revokeToken: driveRevokeToken
     }
   };
 })(typeof window !== "undefined" ? window : globalThis);

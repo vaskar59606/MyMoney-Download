@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyMoney — Download Android APK</title>
-  <meta name="description" content="Download MyMoney v1.25.0 — native offline-first Android expense, goals &amp; Splitwise-style bill splitting tracker with simplified 1-tap Google Login (no popup error), Google Login in Setup Wizard, fixed Cloud Sync Setup dialog, Firebase Auth SDK ready, SMS import timer, and fixed legacy backup dates." />
-  <meta property="og:title" content="MyMoney v1.25.0 — Simplified 1-Tap Google Login &amp; Setup Wizard" />
-  <meta property="og:description" content="Free, ad-free, 3.39 MB signed Android APK. 1-tap Google Login works right away in Settings &amp; Setup Wizard with zero SHA-1 popup errors." />
+  <meta name="description" content="Download MyMoney v1.26.0 — native offline-first Android expense, goals &amp; Splitwise-style tracker with Category Groups, smart SMS filter (blocks upcoming bills/EMI &amp; incomplete txns), WhatsApp-style backup restore after setup, Google Drive Change Log, and MyMoney Web QR Login." />
+  <meta property="og:title" content="MyMoney v1.26.0 — Category Groups, Smart SMS Filter, Drive Log &amp; Web Sync" />
+  <meta property="og:description" content="Free, ad-free, 3.45 MB signed Android APK + MyMoney Web companion with QR login and E2E AES-256-GCM auto-sync." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#556B2F" />
   <style>
@@ -377,53 +377,56 @@
       </p>
 
       <div class="meta-pills">
-        <span class="pill accent">v1.25.0 Release</span>
-        <span class="pill">3.39 MB (R8 Shrunk)</span>
+        <span class="pill accent">v1.26.0 Release</span>
+        <span class="pill">3.45 MB (R8 Shrunk)</span>
         <span class="pill">Android 7.0+ (API 24–35)</span>
-        <span class="pill">1-Tap Google Login • Setup Wizard</span>
+        <span class="pill">Category Groups • Drive Log • Web QR</span>
       </div>
 
       <div class="cta-row">
-        <a class="btn-download" href="./MyMoney-v1.25.0.apk" download="MyMoney-v1.25.0.apk">
+        <a class="btn-download" href="./MyMoney-v1.26.0.apk" download="MyMoney-v1.26.0.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Download APK (3.39 MB)
+          Download APK (3.45 MB)
+        </a>
+        <a class="btn-secondary" href="./web/" style="text-decoration:none;border-color:var(--primary);color:var(--primary)">
+          Open MyMoney Web (QR Login)
         </a>
         <button class="btn-secondary" id="copyLinkBtn" type="button">
           Copy Share Link
         </button>
       </div>
-      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • Simplified 1-Tap Google Login (Settings + Setup Wizard)</div>
+      <div class="direct-note">Signed native Android APK (NOT a WebAPK) • Package <code>com.mymoney.tracker</code> • E2E Encrypted MyMoney Web Companion</div>
     </section>
 
-    <h2 class="section-title">What’s New in v1.25.0</h2>
+    <h2 class="section-title">What’s New in v1.26.0</h2>
     <div class="grid">
       <div class="card">
-        <div class="card-head"><span class="badge-icon">✨</span> 1-Tap Google Login (No Popup!)</div>
-        <p>Tapping <strong>Sign in with Google</strong> opens your phone’s Google Account picker immediately with zero scary SHA-1/error popups — and automatically upgrades to full Firebase OAuth once <code>google-services.json</code> is linked.</p>
+        <div class="card-head"><span class="badge-icon">🗂️</span> Categories by Type &amp; Parent</div>
+        <p>Filter with <strong>All / Expense / Income</strong> pills and browse collapsible <strong>Parent Group cards</strong> with rolled-up totals, sub-category badges, quick <strong>+</strong> button, and 3-dot menus.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🚀</span> Google Login in Setup Wizard</div>
-        <p>Step 1 now has a working 1-tap <strong>Sign in with Google</strong> button that auto-fills your name, shows <strong>Change / Sign out</strong>, and summarizes your account on the final Setup screen.</p>
+        <div class="card-head"><span class="badge-icon">🛡️</span> Smart SMS Import Filter</div>
+        <p>Automatically blocks <strong>upcoming bills, EMI reminders, auto-debit schedules, statements</strong>, and <strong>incomplete / pending / cancelled / bounced</strong> SMS while keeping completed bill &amp; EMI payments.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🧰</span> Fixed Cloud Sync Setup Dialog</div>
-        <p>Moved the optional Firebase setup guide behind <strong>Advanced: Firebase Setup Info</strong> with evenly sized <strong>Package</strong>, <strong>SHA-1</strong>, and <strong>SHA-256</strong> copy buttons (no more clipped text!) and copy confirmation.</p>
+        <div class="card-head"><span class="badge-icon">☁️</span> Post-Setup Backup Restore</div>
+        <p>Works like WhatsApp: right after setup or linking Google, MyMoney checks your latest <strong>Google Drive</strong> (or local) backup and prompts you to <strong>Restore</strong> or <strong>Skip</strong>.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">🔥</span> Firebase Auth Ready + Free Drive</div>
-        <p>Includes <strong>Firebase BoM 33.7.0</strong> + <code>firebase-auth</code> (Spark $0 forever) and Drive Folder / Drive App backup options ready right away.</p>
+        <div class="card-head"><span class="badge-icon">📜</span> Google Drive Change Log</div>
+        <p>Every add, edit, delete, merge, import, and Web entry is recorded locally and synced in-place to Drive (<code>mymoney_changelog.json</code>) with <strong>1-tap restore</strong> for deleted/edited records.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">⏰</span> Optional SMS Import Timer</div>
-        <p>Schedule periodic inbox sweeps in <strong>Settings → Automation → SMS Import</strong> with <strong>Off, 15 min, 1 hr, 6 hrs, 12 hrs, or Daily</strong> + clock-time picker.</p>
+        <div class="card-head"><span class="badge-icon">💻</span> MyMoney Web (QR Login)</div>
+        <p>Open <strong>MyMoney Web</strong>, scan the QR code from your phone, and add, edit, or delete entries in your browser with automatic <strong>AES-256-GCM</strong> encrypted sync.</p>
       </div>
       <div class="card">
-        <div class="card-head"><span class="badge-icon">📅</span> Backup Dates &amp; Reconcile</div>
-        <p>Fixes legacy MyMoney CSV exports using a <code>TIME</code> column, skips old backups in <strong>Connect / Reconcile</strong>, and keeps free E2E-encrypted P2P Split sync.</p>
+        <div class="card-head"><span class="badge-icon">✨</span> 1-Tap Google &amp; P2P Sync</div>
+        <p>Keeps v1.25.0’s simplified 1-tap Google Login (Settings + Setup Wizard), Firebase Auth readiness, SMS import timer, Reconcile, and free E2E P2P Split sync.</p>
       </div>
     </div>
 
@@ -432,8 +435,8 @@
       <div class="step">
         <div class="step-num">1</div>
         <div>
-          <strong>Tap “Download APK (3.39 MB)”</strong>
-          <span>Save <code>MyMoney-v1.25.0.apk</code> to your Android phone or tablet.</span>
+          <strong>Tap “Download APK (3.45 MB)”</strong>
+          <span>Save <code>MyMoney-v1.26.0.apk</code> to your Android phone or tablet.</span>
         </div>
       </div>
       <div class="step">
@@ -447,7 +450,7 @@
         <div class="step-num">3</div>
         <div>
           <strong>Tap Install &amp; Open</strong>
-          <span>Upgrades seamlessly over v1.0.0–v1.24.0 keeping all your accounts, transactions, and settings intact.</span>
+          <span>Upgrades seamlessly over v1.0.0–v1.25.0 keeping all your accounts, transactions, and settings intact.</span>
         </div>
       </div>
     </div>
@@ -457,14 +460,14 @@
         <strong>APK Integrity (SHA-256 Checksum)</strong>
         <button class="copy-mini" id="copyHashBtn" type="button">Copy SHA-256</button>
       </div>
-      <p class="mono" id="shaText">d522a6c0689ab1354f5a67d7c1256cdd192d4a42a581547df63755fb9b210b3d</p>
+      <p class="mono" id="shaText">3ad6abad5c576f79ac83c5deb7abf21d7e36242ef1ba7d2bf3c244a4d013286e</p>
       <p class="direct-note" style="margin-bottom:0;">
-        Exact file size: 3,391,847 bytes • Built with Kotlin, Jetpack Compose, Firebase Auth, Room DB v8, DataStore &amp; WorkManager.
+        Exact file size: 3,453,839 bytes • Built with Kotlin, Jetpack Compose, Firebase Auth, Room DB v8, DataStore &amp; WorkManager.
       </p>
     </div>
 
     <footer>
-      MyMoney v1.25.0 • Clean start • Zero ads • Simplified 1-Tap Google Login &amp; Setup Wizard.
+      MyMoney v1.26.0 • Clean start • Zero ads • Category Groups, Smart SMS Filter, Drive Log &amp; Web Sync.
     </footer>
   </div>
 
